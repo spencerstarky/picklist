@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PickList — Reseller Tools &amp; Links</title>
+  <meta name="description" content="Official links for PickList (1-click SKU-sorted pull lists for Nifty.ai) and @getpicklist.">
+  <link rel="canonical" href="https://www.getpicklist.com/links">
+
+  <!-- OpenGraph & Social Preview -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.getpicklist.com/links">
+  <meta property="og:title" content="PickList — Reseller Tools &amp; Links">
+  <meta property="og:description" content="Official links for PickList (1-click SKU-sorted pull lists for Nifty.ai) and @getpicklist.">
+  <meta property="og:image" content="https://getpicklist.com/icons/screenshot-devices-1280x800.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="PickList — Reseller Tools &amp; Links">
+  <meta name="twitter:description" content="Official links for PickList (1-click SKU-sorted pull lists for Nifty.ai) and @getpicklist.">
+  <meta name="twitter:image" content="https://getpicklist.com/icons/screenshot-devices-1280x800.png">
+
+  <link rel="icon" type="image/png" href="/icons/icon48.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --accent-light: #e0f2fe;
+      --border: #e2e8f0;
+      --border-subtle: #f1f5f9;
+      --success: #10b981;
+      --success-light: #ecfdf5;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.03);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+      width: 100%;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .links-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100svh;
+      margin: 0 auto;
+      padding: 32px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+    }
+
+    /* Profile Header */
+    .profile-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .avatar-wrap {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: var(--card-bg);
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-md);
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+
+    .avatar-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .profile-title {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+
+    .profile-sublabel {
+      margin-top: 4px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .verified-dot {
+      width: 15px;
+      height: 15px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .profile-bio {
+      margin-top: 10px;
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      max-width: 390px;
+      line-height: 1.45;
+    }
+
+    /* Compact Social Icon Row */
+    .social-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .social-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .social-btn:hover,
+    .social-btn:focus-visible {
+      color: var(--accent);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+      outline: none;
+    }
+
+    .social-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* Cards Stack */
+    .cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 22px;
+    }
+
+    .link-card {
+      position: relative;
+      display: block;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 18px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .link-card:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-lg);
+      border-color: #cbd5e1;
+    }
+
+    .link-card:active {
+      transform: scale(0.99);
+    }
+
+    .link-card-featured {
+      border: 2px solid var(--accent);
+      background: linear-gradient(180deg, rgba(224, 242, 254, 0.55) 0%, #ffffff 68%);
+      box-shadow: 0 8px 20px -6px rgba(0, 113, 227, 0.2);
+    }
+
+    .link-card-featured:hover {
+      border-color: var(--accent-hover);
+      box-shadow: 0 12px 24px -6px rgba(0, 113, 227, 0.28);
+    }
+
+    .card-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-light);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .card-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-content {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .card-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+
+    .card-subtext {
+      margin-top: 5px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .card-arrow {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+    }
+
+    .link-card-featured .card-arrow {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .link-card:hover .card-arrow {
+      transform: translateX(2px);
+    }
+
+    .card-arrow svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Secondary Card with Stretched Link + Independent Copy Button */
+    .card-nifty {
+      cursor: pointer;
+    }
+
+    .card-nifty .stretched-link {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .card-nifty .stretched-link::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      z-index: 1;
+    }
+
+    .promo-row {
+      position: relative;
+      z-index: 2;
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .promo-pill {
+      appearance: none;
+      -webkit-appearance: none;
+      font-family: inherit;
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px dashed #93c5fd;
+      background: #f0f9ff;
+      color: #0369a1;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+
+    .promo-pill:hover,
+    .promo-pill:focus-visible {
+      background: #e0f2fe;
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    .promo-pill:active {
+      transform: scale(0.98);
+    }
+
+    .promo-pill.copied {
+      background: var(--success-light);
+      border: 1px solid var(--success);
+      color: #047857;
+    }
+
+    .promo-code-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      letter-spacing: 0.03em;
+    }
+
+    .promo-pill svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Minimal Footer */
+    .links-footer {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      padding-top: 8px;
+    }
+
+    .links-footer a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-weight: 500;
+      padding: 6px 4px;
+    }
+
+    .links-footer a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .footer-sep {
+      color: #cbd5e1;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="links-shell">
+    <div>
+      <!-- Profile Header -->
+      <header class="profile-header">
+        <div class="avatar-wrap">
+          <img
+            src="/social-assets/picklist-profile-circle-blue.png"
+            alt="PickList Logo"
+            width="72"
+            height="72"
+            onerror="this.onerror=null;this.src='/icons/icon128.png';"
+          >
+        </div>
+        <h1 id="profile-title" class="profile-title">PickList</h1>
+        <p class="profile-sublabel">
+          <svg class="verified-dot" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd" />
+          </svg>
+          <span id="profile-sublabel">Built by Spencer • 20,000+ Lifetime Sales</span>
+        </p>
+        <p id="profile-bio" class="profile-bio">
+          1-click SKU-sorted pull lists for Nifty.ai sellers. Stop re-checking bins and pack faster.
+        </p>
+
+        <!-- Compact Social Icon Row -->
+        <nav class="social-row" aria-label="Social profiles">
+          <a id="social-instagram" class="social-btn" href="https://www.instagram.com/getpicklist/" target="_blank" rel="noopener noreferrer" aria-label="Instagram @getpicklist">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+          </a>
+          <a id="social-depop" class="social-btn" href="https://www.depop.com/shopstarky/" target="_blank" rel="noopener noreferrer" aria-label="Depop @shopstarky">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <path d="M16 10a4 4 0 0 1-8 0"></path>
+            </svg>
+          </a>
+          <a id="social-cws" class="social-btn" href="https://chromewebstore.google.com/detail/picklist-daily-order-pull/jlhnaekhelojnpfiigjjmjhdchjkfndi" target="_blank" rel="noopener noreferrer" aria-label="Chrome Web Store">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <circle cx="12" cy="12" r="4"></circle>
+              <line x1="21.17" y1="8" x2="12" y2="8"></line>
+              <line x1="3.95" y1="6.06" x2="8.54" y2="14"></line>
+              <line x1="10.88" y1="21.94" x2="15.46" y2="14"></line>
+            </svg>
+          </a>
+        </nav>
+      </header>
+
+      <!-- Action Cards -->
+      <section class="cards-stack" aria-label="Featured links">
+        <!-- Primary Featured Card: PickList Chrome Extension -->
+        <a id="card-picklist" class="link-card link-card-featured" href="/">
+          <span id="picklist-badge" class="card-badge">$29.99 LIFETIME • NO SUBSCRIPTION</span>
+          <div class="card-row">
+            <div class="card-content">
+              <h2 id="picklist-headline" class="card-title">Get PickList for Chrome</h2>
+              <p id="picklist-subtext" class="card-subtext">
+                Turn overnight Nifty sales into a SKU-sorted Apple Reminders or Google Tasks checklist in 1 click.
+              </p>
+            </div>
+            <span class="card-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </span>
+          </div>
+        </a>
+
+        <!-- Secondary Card: Nifty.ai Affiliate + Copyable Promo Code -->
+        <div class="link-card card-nifty">
+          <a id="card-nifty-link" class="stretched-link" href="https://nifty.ai/?referral=SOURCEDANDSOLD" target="_blank" rel="noopener noreferrer">
+            <div class="card-row">
+              <div class="card-content">
+                <h2 id="nifty-headline" class="card-title">Cross-List &amp; Auto-Delist on Nifty.ai</h2>
+                <p id="nifty-subtext" class="card-subtext">
+                  List once across eBay, Poshmark, Depop &amp; Mercari with automatic delisting.
+                </p>
+              </div>
+              <span class="card-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+              </span>
+            </div>
+          </a>
+          <div class="promo-row">
+            <button id="promo-copy-btn" type="button" class="promo-pill" aria-label="Copy Nifty promo code SOURCEDANDSOLD">
+              <svg id="promo-icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <svg id="promo-icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span id="promo-btn-label">Code: <span class="promo-code-mono" id="promo-code-text">SOURCEDANDSOLD</span></span>
+            </button>
+            <span id="copy-live" class="sr-only" aria-live="polite"></span>
+          </div>
+        </div>
+
+        <!-- Tertiary Card: Shop My Depop -->
+        <a id="card-depop" class="link-card" href="https://www.depop.com/shopstarky/" target="_blank" rel="noopener noreferrer">
+          <div class="card-row">
+            <div class="card-content">
+              <h2 id="depop-headline" class="card-title">Shop My Depop (@shopstarky)</h2>
+              <p id="depop-subtext" class="card-subtext">
+                Curated vintage, gorpcore, and workwear drops.
+              </p>
+            </div>
+            <span class="card-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <line x1="10" y1="14" x2="21" y2="3"></line>
+              </svg>
+            </span>
+          </div>
+        </a>
+      </section>
+    </div>
+
+    <!-- Minimal Footer -->
+    <footer class="links-footer">
+      <a id="footer-main" href="/">Main Site (getpicklist.com)</a>
+      <span class="footer-sep" aria-hidden="true">•</span>
+      <a id="footer-onboarding" href="/onboarding">Onboarding</a>
+      <span class="footer-sep" aria-hidden="true">•</span>
+      <a id="footer-privacy" href="/privacy">Privacy Policy</a>
+    </footer>
+  </main>
+
+  <script>
+    /**
+     * =========================================================================
+     * LINKS_CONFIG — Edit everything for /links in one place (10-second updates)
+     * =========================================================================
+     */
+    const NIFTY_PROMO_CODE = "SOURCEDANDSOLD";
+    const NIFTY_AFFILIATE_URL = "https://nifty.ai/?referral=SOURCEDANDSOLD";
+    const CHROME_WEB_STORE_URL =
+      "https://chromewebstore.google.com/detail/picklist-daily-order-pull/jlhnaekhelojnpfiigjjmjhdchjkfndi";
+
+    const LINKS_CONFIG = {
+      profile: {
+        title: "PickList",
+        sublabel: "Built by Spencer • 20,000+ Lifetime Sales",
+        bio: "1-click SKU-sorted pull lists for Nifty.ai sellers. Stop re-checking bins and pack faster.",
+      },
+      socials: {
+        instagram: "https://www.instagram.com/getpicklist/",
+        depop: "https://www.depop.com/shopstarky/",
+        chromeWebStore: CHROME_WEB_STORE_URL,
+      },
+      picklist: {
+        badge: "$29.99 LIFETIME • NO SUBSCRIPTION",
+        headline: "Get PickList for Chrome",
+        subtext:
+          "Turn overnight Nifty sales into a SKU-sorted Apple Reminders or Google Tasks checklist in 1 click.",
+        // Swap to CHROME_WEB_STORE_URL if you want direct Web Store clicks instead of getpicklist.com/
+        url: "/",
+      },
+      nifty: {
+        headline: "Cross-List & Auto-Delist on Nifty.ai",
+        subtext:
+          "List once across eBay, Poshmark, Depop & Mercari with automatic delisting.",
+        promoCode: NIFTY_PROMO_CODE,
+        url: NIFTY_AFFILIATE_URL,
+      },
+      depop: {
+        headline: "Shop My Depop (@shopstarky)",
+        subtext: "Curated vintage, gorpcore, and workwear drops.",
+        url: "https://www.depop.com/shopstarky/",
+      },
+      footer: {
+        mainSiteUrl: "/",
+        onboardingUrl: "/onboarding",
+        privacyUrl: "/privacy",
+      },
+    };
+
+    const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+
+    function withPreservedUtms(targetUrl) {
+      if (!targetUrl || !targetUrl.startsWith("/")) return targetUrl;
+      const incoming = new URLSearchParams(window.location.search);
+      const dest = new URL(targetUrl, window.location.origin);
+      for (const key of UTM_KEYS) {
+        const val = incoming.get(key);
+        if (val && !dest.searchParams.has(key)) {
+          dest.searchParams.set(key, val);
+        }
+      }
+      return dest.pathname + dest.search + dest.hash;
+    }
+
+    /**
+     * Lightweight click tracking helper ready for Vercel Analytics (window.va)
+     * or Google Analytics (window.gtag).
+     */
+    function handleLinkClick(label, url) {
+      try {
+        if (typeof window.va === "function") {
+          window.va("event", { name: "links_click", data: { label, url } });
+        }
+        if (typeof window.gtag === "function") {
+          window.gtag("event", "links_click", { event_label: label, link_url: url });
+        }
+      } catch (_) {}
+    }
+
+    async function copyPromoCode(code) {
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(code);
+          return true;
+        } catch (_) {}
+      }
+      // Fallback for iOS Safari / Instagram in-app browser when Clipboard API is restricted
+      const ta = document.createElement("textarea");
+      ta.value = code;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-9999px";
+      ta.style.left = "-9999px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, code.length);
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (_) {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    (function initLinksPage() {
+      const $ = (id) => document.getElementById(id);
+
+      $("profile-title").textContent = LINKS_CONFIG.profile.title;
+      $("profile-sublabel").textContent = LINKS_CONFIG.profile.sublabel;
+      $("profile-bio").textContent = LINKS_CONFIG.profile.bio;
+
+      $("social-instagram").href = LINKS_CONFIG.socials.instagram;
+      $("social-depop").href = LINKS_CONFIG.socials.depop;
+      $("social-cws").href = LINKS_CONFIG.socials.chromeWebStore;
+
+      const picklistUrl = withPreservedUtms(LINKS_CONFIG.picklist.url);
+      const cardPicklist = $("card-picklist");
+      cardPicklist.href = picklistUrl;
+      $("picklist-badge").textContent = LINKS_CONFIG.picklist.badge;
+      $("picklist-headline").textContent = LINKS_CONFIG.picklist.headline;
+      $("picklist-subtext").textContent = LINKS_CONFIG.picklist.subtext;
+      if (!picklistUrl.startsWith("/")) {
+        cardPicklist.target = "_blank";
+        cardPicklist.rel = "noopener noreferrer";
+      }
+
+      const cardNifty = $("card-nifty-link");
+      cardNifty.href = LINKS_CONFIG.nifty.url;
+      $("nifty-headline").textContent = LINKS_CONFIG.nifty.headline;
+      $("nifty-subtext").textContent = LINKS_CONFIG.nifty.subtext;
+      $("promo-code-text").textContent = LINKS_CONFIG.nifty.promoCode;
+
+      const cardDepop = $("card-depop");
+      cardDepop.href = LINKS_CONFIG.depop.url;
+      $("depop-headline").textContent = LINKS_CONFIG.depop.headline;
+      $("depop-subtext").textContent = LINKS_CONFIG.depop.subtext;
+
+      $("footer-main").href = withPreservedUtms(LINKS_CONFIG.footer.mainSiteUrl);
+      $("footer-onboarding").href = withPreservedUtms(LINKS_CONFIG.footer.onboardingUrl);
+      $("footer-privacy").href = LINKS_CONFIG.footer.privacyUrl;
+
+      const tracked = [
+        ["social_instagram", "social-instagram"],
+        ["social_depop", "social-depop"],
+        ["social_chrome_web_store", "social-cws"],
+        ["card_picklist", "card-picklist"],
+        ["card_nifty", "card-nifty-link"],
+        ["card_depop", "card-depop"],
+        ["footer_main", "footer-main"],
+        ["footer_onboarding", "footer-onboarding"],
+        ["footer_privacy", "footer-privacy"],
+      ];
+      for (const [label, elId] of tracked) {
+        const el = $(elId);
+        if (el) {
+          el.addEventListener("click", () => handleLinkClick(label, el.href));
+        }
+      }
+
+      let resetTimer = null;
+      const copyBtn = $("promo-copy-btn");
+      const copyIcon = $("promo-icon-copy");
+      const checkIcon = $("promo-icon-check");
+      const btnLabel = $("promo-btn-label");
+      const liveRegion = $("copy-live");
+
+      copyBtn.addEventListener("click", async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const code = LINKS_CONFIG.nifty.promoCode;
+        await copyPromoCode(code);
+        handleLinkClick("copy_nifty_promo", code);
+
+        copyBtn.classList.add("copied");
+        copyIcon.style.display = "none";
+        checkIcon.style.display = "block";
+        btnLabel.textContent = "Copied!";
+        liveRegion.textContent = "Promo code " + code + " copied to clipboard";
+
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
+          copyBtn.classList.remove("copied");
+          copyIcon.style.display = "block";
+          checkIcon.style.display = "none";
+          btnLabel.innerHTML = 'Code: <span class="promo-code-mono" id="promo-code-text"></span>';
+          $("promo-code-text").textContent = code;
+          liveRegion.textContent = "";
+        }, 2000);
+      });
+    })();
+  </script>
+</body>
+</html>
