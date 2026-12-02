@@ -434,13 +434,6 @@
               <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
             </svg>
           </a>
-          <a id="social-depop" class="social-btn" href="https://www.depop.com/shopstarky/" target="_blank" rel="noopener noreferrer" aria-label="Depop @shopstarky">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-              <line x1="3" y1="6" x2="21" y2="6"></line>
-              <path d="M16 10a4 4 0 0 1-8 0"></path>
-            </svg>
-          </a>
           <a id="social-cws" class="social-btn" href="https://chromewebstore.google.com/detail/picklist-daily-order-pull/jlhnaekhelojnpfiigjjmjhdchjkfndi" target="_blank" rel="noopener noreferrer" aria-label="Chrome Web Store">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="10"></circle>
@@ -507,25 +500,6 @@
             <span id="copy-live" class="sr-only" aria-live="polite"></span>
           </div>
         </div>
-
-        <!-- Tertiary Card: Shop My Depop -->
-        <a id="card-depop" class="link-card" href="https://www.depop.com/shopstarky/" target="_blank" rel="noopener noreferrer">
-          <div class="card-row">
-            <div class="card-content">
-              <h2 id="depop-headline" class="card-title">Shop My Depop (@shopstarky)</h2>
-              <p id="depop-subtext" class="card-subtext">
-                Curated vintage, gorpcore, and workwear drops.
-              </p>
-            </div>
-            <span class="card-arrow" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                <polyline points="15 3 21 3 21 9"></polyline>
-                <line x1="10" y1="14" x2="21" y2="3"></line>
-              </svg>
-            </span>
-          </div>
-        </a>
       </section>
     </div>
 
@@ -559,7 +533,6 @@
       },
       socials: {
         instagram: "https://www.instagram.com/getpicklist/",
-        depop: "https://www.depop.com/shopstarky/",
         chromeWebStore: CHROME_WEB_STORE_URL,
       },
       picklist: {
@@ -576,11 +549,6 @@
           "List once across eBay, Poshmark, Depop & Mercari with automatic delisting.",
         promoCode: NIFTY_PROMO_CODE,
         url: NIFTY_AFFILIATE_URL,
-      },
-      depop: {
-        headline: "Shop My Depop (@shopstarky)",
-        subtext: "Curated vintage, gorpcore, and workwear drops.",
-        url: "https://www.depop.com/shopstarky/",
       },
       footer: {
         mainSiteUrl: "/",
@@ -657,7 +625,6 @@
       $("profile-bio").textContent = LINKS_CONFIG.profile.bio;
 
       $("social-instagram").href = LINKS_CONFIG.socials.instagram;
-      $("social-depop").href = LINKS_CONFIG.socials.depop;
       $("social-cws").href = LINKS_CONFIG.socials.chromeWebStore;
 
       const picklistUrl = withPreservedUtms(LINKS_CONFIG.picklist.url);
@@ -677,22 +644,15 @@
       $("nifty-subtext").textContent = LINKS_CONFIG.nifty.subtext;
       $("promo-code-text").textContent = LINKS_CONFIG.nifty.promoCode;
 
-      const cardDepop = $("card-depop");
-      cardDepop.href = LINKS_CONFIG.depop.url;
-      $("depop-headline").textContent = LINKS_CONFIG.depop.headline;
-      $("depop-subtext").textContent = LINKS_CONFIG.depop.subtext;
-
       $("footer-main").href = withPreservedUtms(LINKS_CONFIG.footer.mainSiteUrl);
       $("footer-onboarding").href = withPreservedUtms(LINKS_CONFIG.footer.onboardingUrl);
       $("footer-privacy").href = LINKS_CONFIG.footer.privacyUrl;
 
       const tracked = [
         ["social_instagram", "social-instagram"],
-        ["social_depop", "social-depop"],
         ["social_chrome_web_store", "social-cws"],
         ["card_picklist", "card-picklist"],
         ["card_nifty", "card-nifty-link"],
-        ["card_depop", "card-depop"],
         ["footer_main", "footer-main"],
         ["footer_onboarding", "footer-onboarding"],
         ["footer_privacy", "footer-privacy"],
