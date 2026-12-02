@@ -110,21 +110,21 @@
       line-height: 1.2;
     }
 
-    .profile-sublabel {
-      margin-top: 4px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--accent);
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
+    .profile-tagline {
+      margin-top: 8px;
+      font-size: clamp(17.5px, 4.7vw, 22px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.22;
+      color: var(--text-main);
     }
 
-    .verified-dot {
-      width: 15px;
-      height: 15px;
-      color: var(--accent);
-      flex-shrink: 0;
+    .profile-tagline .gradient-text {
+      display: block;
+      background: linear-gradient(135deg, #0071e3 0%, #38bdf8 100%);
+      background-clip: text;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
 
     .profile-bio {
@@ -417,11 +417,9 @@
           >
         </div>
         <h1 id="profile-title" class="profile-title">PickList</h1>
-        <p class="profile-sublabel">
-          <svg class="verified-dot" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd" />
-          </svg>
-          <span id="profile-sublabel">Built by Spencer • 20,000+ Lifetime Sales</span>
+        <p class="profile-tagline">
+          <span id="profile-tagline-main">Automatic Pick Lists.</span>
+          <span id="profile-tagline-accent" class="gradient-text">Sent to Apple Reminders &amp; Google Tasks.</span>
         </p>
         <p id="profile-bio" class="profile-bio">
           1-click SKU-sorted pull lists for Nifty.ai sellers. Stop re-checking bins and pack faster.
@@ -555,7 +553,8 @@
     const LINKS_CONFIG = {
       profile: {
         title: "PickList",
-        sublabel: "Built by Spencer • 20,000+ Lifetime Sales",
+        taglineMain: "Automatic Pick Lists.",
+        taglineAccent: "Sent to Apple Reminders & Google Tasks.",
         bio: "1-click SKU-sorted pull lists for Nifty.ai sellers. Stop re-checking bins and pack faster.",
       },
       socials: {
@@ -653,7 +652,8 @@
       const $ = (id) => document.getElementById(id);
 
       $("profile-title").textContent = LINKS_CONFIG.profile.title;
-      $("profile-sublabel").textContent = LINKS_CONFIG.profile.sublabel;
+      $("profile-tagline-main").textContent = LINKS_CONFIG.profile.taglineMain;
+      $("profile-tagline-accent").textContent = LINKS_CONFIG.profile.taglineAccent;
       $("profile-bio").textContent = LINKS_CONFIG.profile.bio;
 
       $("social-instagram").href = LINKS_CONFIG.socials.instagram;
