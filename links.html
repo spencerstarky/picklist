@@ -229,6 +229,11 @@
       margin-bottom: 10px;
     }
 
+    .card-badge-offer {
+      color: #047857;
+      background: var(--success-light);
+    }
+
     .card-row {
       display: flex;
       align-items: flex-start;
@@ -470,11 +475,12 @@
         <!-- Secondary Card: Nifty.ai Affiliate + Copyable Promo Code -->
         <div class="link-card card-nifty">
           <a id="card-nifty-link" class="stretched-link" href="https://nifty.ai/?referral=SOURCEDANDSOLD" target="_blank" rel="noopener noreferrer">
+            <span id="nifty-badge" class="card-badge card-badge-offer">7-DAY FREE TRIAL • 15% OFF FIRST MONTH</span>
             <div class="card-row">
               <div class="card-content">
                 <h2 id="nifty-headline" class="card-title">Cross-List &amp; Auto-Delist on Nifty.ai</h2>
                 <p id="nifty-subtext" class="card-subtext">
-                  List once across eBay, Poshmark, Depop &amp; Mercari with automatic delisting.
+                  List once across eBay, Poshmark, Depop &amp; Mercari with automatic delisting. Start with a 7-day free trial + 15% off your first month.
                 </p>
               </div>
               <span class="card-arrow" aria-hidden="true">
@@ -544,9 +550,10 @@
         url: "/",
       },
       nifty: {
+        badge: "7-DAY FREE TRIAL • 15% OFF FIRST MONTH",
         headline: "Cross-List & Auto-Delist on Nifty.ai",
         subtext:
-          "List once across eBay, Poshmark, Depop & Mercari with automatic delisting.",
+          "List once across eBay, Poshmark, Depop & Mercari with automatic delisting. Start with a 7-day free trial + 15% off your first month.",
         promoCode: NIFTY_PROMO_CODE,
         url: NIFTY_AFFILIATE_URL,
       },
@@ -640,6 +647,7 @@
 
       const cardNifty = $("card-nifty-link");
       cardNifty.href = LINKS_CONFIG.nifty.url;
+      $("nifty-badge").textContent = LINKS_CONFIG.nifty.badge;
       $("nifty-headline").textContent = LINKS_CONFIG.nifty.headline;
       $("nifty-subtext").textContent = LINKS_CONFIG.nifty.subtext;
       $("promo-code-text").textContent = LINKS_CONFIG.nifty.promoCode;
