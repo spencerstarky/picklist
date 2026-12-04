@@ -84,15 +84,25 @@
     }
 
     .avatar-wrap {
+      display: block;
+      text-decoration: none;
       width: 72px;
       height: 72px;
       border-radius: 50%;
       overflow: hidden;
-      background: var(--card-bg);
-      border: 2px solid var(--border);
-      box-shadow: var(--shadow-md);
+      background: transparent;
+      border: none;
+      box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.35);
       margin-bottom: 14px;
       flex-shrink: 0;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .avatar-wrap:hover,
+    .avatar-wrap:focus-visible {
+      transform: translateY(-1px) scale(1.03);
+      box-shadow: 0 10px 20px -4px rgba(37, 99, 235, 0.42);
+      outline: none;
     }
 
     .avatar-wrap img {
@@ -412,7 +422,7 @@
     <div>
       <!-- Profile Header -->
       <header class="profile-header">
-        <div class="avatar-wrap">
+        <a id="profile-logo-link" class="avatar-wrap" href="/" aria-label="PickList — Visit getpicklist.com">
           <img
             src="/social-assets/picklist-profile-circle-blue.png"
             alt="PickList Logo"
@@ -420,7 +430,7 @@
             height="72"
             onerror="this.onerror=null;this.src='/icons/icon128.png';"
           >
-        </div>
+        </a>
         <h1 id="profile-title" class="profile-title">PickList</h1>
         <p class="profile-tagline">
           <span id="profile-tagline-main">Automatic Pick Lists.</span>
@@ -649,6 +659,7 @@
     (function initLinksPage() {
       const $ = (id) => document.getElementById(id);
 
+      $("profile-logo-link").href = withPreservedUtms(LINKS_CONFIG.website.url);
       $("profile-title").textContent = LINKS_CONFIG.profile.title;
       $("profile-tagline-main").textContent = LINKS_CONFIG.profile.taglineMain;
       $("profile-tagline-accent").textContent = LINKS_CONFIG.profile.taglineAccent;
@@ -684,6 +695,7 @@
       $("footer-privacy").href = LINKS_CONFIG.footer.privacyUrl;
 
       const tracked = [
+        ["profile_logo", "profile-logo-link"],
         ["social_instagram", "social-instagram"],
         ["social_chrome_web_store", "social-cws"],
         ["card_picklist", "card-picklist"],
