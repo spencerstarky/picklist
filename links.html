@@ -506,6 +506,24 @@
             <span id="copy-live" class="sr-only" aria-live="polite"></span>
           </div>
         </div>
+
+        <!-- Tertiary Card: Main Website -->
+        <a id="card-website" class="link-card" href="/">
+          <div class="card-row">
+            <div class="card-content">
+              <h2 id="website-headline" class="card-title">Visit getpicklist.com</h2>
+              <p id="website-subtext" class="card-subtext">
+                See how PickList works, watch the walkthrough, and explore features &amp; setup.
+              </p>
+            </div>
+            <span class="card-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </span>
+          </div>
+        </a>
       </section>
     </div>
 
@@ -556,6 +574,11 @@
           "List once across eBay, Poshmark, Depop & Mercari with automatic delisting. Start with a 7-day free trial + 15% off your first month.",
         promoCode: NIFTY_PROMO_CODE,
         url: NIFTY_AFFILIATE_URL,
+      },
+      website: {
+        headline: "Visit getpicklist.com",
+        subtext: "See how PickList works, watch the walkthrough, and explore features & setup.",
+        url: "/",
       },
       footer: {
         mainSiteUrl: "/",
@@ -652,6 +675,10 @@
       $("nifty-subtext").textContent = LINKS_CONFIG.nifty.subtext;
       $("promo-code-text").textContent = LINKS_CONFIG.nifty.promoCode;
 
+      $("card-website").href = withPreservedUtms(LINKS_CONFIG.website.url);
+      $("website-headline").textContent = LINKS_CONFIG.website.headline;
+      $("website-subtext").textContent = LINKS_CONFIG.website.subtext;
+
       $("footer-main").href = withPreservedUtms(LINKS_CONFIG.footer.mainSiteUrl);
       $("footer-onboarding").href = withPreservedUtms(LINKS_CONFIG.footer.onboardingUrl);
       $("footer-privacy").href = LINKS_CONFIG.footer.privacyUrl;
@@ -661,6 +688,7 @@
         ["social_chrome_web_store", "social-cws"],
         ["card_picklist", "card-picklist"],
         ["card_nifty", "card-nifty-link"],
+        ["card_website", "card-website"],
         ["footer_main", "footer-main"],
         ["footer_onboarding", "footer-onboarding"],
         ["footer_privacy", "footer-privacy"],
