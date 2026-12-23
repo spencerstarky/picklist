@@ -13,6 +13,7 @@
 ## Key Pages
 - [Home & Product Overview](https://www.getpicklist.com/): How PickList automates daily multi-channel pull lists.
 - [Blog & Operations Guides](https://www.getpicklist.com/blog): Practical fulfillment guides, SKU system setups, and Nifty AI workflows.
+- [About the Founder](https://www.getpicklist.com/about): Meet Spencer, the Atlanta-based vintage reseller who built PickList.
 - [Links Hub](https://www.getpicklist.com/links): Quick links for resellers.
 - [Privacy Policy](https://www.getpicklist.com/privacy)
 - [Terms of Service](https://www.getpicklist.com/terms)
