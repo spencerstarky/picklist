@@ -840,6 +840,16 @@ body {
   text-align: center;
 }
 
+.article-figure img[src*="/blog/images/logos/"] {
+  width: auto;
+  max-width: min(100%, 16rem);
+  max-height: 5.5rem;
+  padding: 1.25rem 2rem;
+  margin: 0 auto;
+  background: #ffffff;
+  object-fit: contain;
+}
+
 /* TL;DR / Key Takeaways Box */
 .tldr-box {
   background: #f0f9ff;
