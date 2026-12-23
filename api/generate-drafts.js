@@ -16,6 +16,11 @@ const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models
 const NOTION_TEXT_CHUNK_LIMIT = 1800;
 const NOTION_MAX_BLOCKS_PER_REQUEST = 90;
 
+const ALLOWED_ORIGINS = new Set([
+  "https://www.getpicklist.com",
+  "https://getpicklist.com",
+]);
+
 const ALLOWED_PILLARS = new Set(["PickList Direct", "Nifty Affiliate", "SEO Pain-Point"]);
 
 const BANNED_PHRASES = [
@@ -75,7 +80,7 @@ function verifySecret(provided, expected) {
   return crypto.timingSafeEqual(a, b);
 }
 
-function extractSecret(req, body) {
+function extractSecret(req) {
   const auth = req.headers && (req.headers.authorization || req.headers.Authorization);
   if (typeof auth === "string" && /^Bearer\s+/i.test(auth)) {
     return auth.replace(/^Bearer\s+/i, "").trim();
@@ -84,9 +89,6 @@ function extractSecret(req, body) {
     req.headers && (req.headers["x-blog-secret"] || req.headers["X-Blog-Secret"]);
   if (typeof headerSecret === "string" && headerSecret.trim()) {
     return headerSecret.trim();
-  }
-  if (body && typeof body.secret === "string" && body.secret.trim()) {
-    return body.secret.trim();
   }
   return "";
 }
@@ -643,9 +645,22 @@ function parseBody(req) {
 }
 
 async function handler(req, res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-blog-secret");
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+
+  const origin = req.headers && (req.headers.origin || req.headers.Origin);
+  if (typeof origin === "string" && origin.trim()) {
+    const cleanOrigin = origin.trim();
+    if (!ALLOWED_ORIGINS.has(cleanOrigin)) {
+      res.statusCode = 403;
+      res.setHeader("Content-Type", "application/json");
+      return res.end(JSON.stringify({ ok: false, error: "Origin not allowed." }));
+    }
+    res.setHeader("Access-Control-Allow-Origin", cleanOrigin);
+    res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-blog-secret");
+  }
 
   if (req.method === "OPTIONS") {
     res.statusCode = 204;
@@ -672,7 +687,7 @@ async function handler(req, res) {
   }
 
   const body = parseBody(req);
-  const providedSecret = extractSecret(req, body);
+  const providedSecret = extractSecret(req);
   if (!verifySecret(providedSecret, expectedSecret)) {
     res.statusCode = 401;
     res.setHeader("Content-Type", "application/json");
