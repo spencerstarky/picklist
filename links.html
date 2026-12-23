@@ -550,6 +550,8 @@
       <span class="footer-sep" aria-hidden="true">•</span>
       <a id="footer-about" href="/about">About</a>
       <span class="footer-sep" aria-hidden="true">•</span>
+      <a id="footer-contact" href="/contact">Contact</a>
+      <span class="footer-sep" aria-hidden="true">•</span>
       <a id="footer-onboarding" href="/onboarding">Onboarding</a>
       <span class="footer-sep" aria-hidden="true">•</span>
       <a id="footer-privacy" href="/privacy">Privacy Policy</a>
@@ -602,6 +604,7 @@
       footer: {
         mainSiteUrl: "/",
         aboutUrl: "/about",
+        contactUrl: "/contact",
         onboardingUrl: "/onboarding",
         privacyUrl: "/privacy",
       },
@@ -702,6 +705,7 @@
 
       $("footer-main").href = withPreservedUtms(LINKS_CONFIG.footer.mainSiteUrl);
       $("footer-about").href = withPreservedUtms(LINKS_CONFIG.footer.aboutUrl);
+      $("footer-contact").href = withPreservedUtms(LINKS_CONFIG.footer.contactUrl);
       $("footer-onboarding").href = withPreservedUtms(LINKS_CONFIG.footer.onboardingUrl);
       $("footer-privacy").href = LINKS_CONFIG.footer.privacyUrl;
 
@@ -714,6 +718,7 @@
         ["card_website", "card-website"],
         ["footer_main", "footer-main"],
         ["footer_about", "footer-about"],
+        ["footer_contact", "footer-contact"],
         ["footer_onboarding", "footer-onboarding"],
         ["footer_privacy", "footer-privacy"],
       ];

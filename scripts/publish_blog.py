@@ -797,6 +797,7 @@ def render_article_page(post: dict, body_html: str, faqs: list) -> str:
         <a href="/#how-it-works" class="nav-link">Workflow</a>
         <a href="/blog" class="nav-link" aria-current="page">Blog</a>
         <a href="/about" class="nav-link">About</a>
+        <a href="/contact" class="nav-link">Contact</a>
         <a href="{CHROME_STORE_URL}" target="_blank" rel="noopener" class="btn-nav-primary">⚡ Add to Chrome</a>
       </nav>
     </div>
@@ -843,6 +844,7 @@ def render_article_page(post: dict, body_html: str, faqs: list) -> str:
       <a href="/">Home</a>
       <a href="/blog">Blog</a>
       <a href="/about">About</a>
+      <a href="/contact">Contact</a>
       <a href="/terms">Terms of Service</a>
       <a href="/privacy">Privacy Policy</a>
       <a href="{DEFAULT_NIFTY_AFFILIATE_URL}" target="_blank" rel="sponsored noopener" class="nifty-footer">Nifty Partner Deal (SOURCEDANDSOLD) ↗</a>
@@ -1209,6 +1211,7 @@ def rebuild_sitemap(posts: list) -> None:
     entries.extend(
         [
             (f"{SITE_ORIGIN}/about", today, "0.7"),
+            (f"{SITE_ORIGIN}/contact", today, "0.6"),
             (f"{SITE_ORIGIN}/links", "2026-12-04", "0.7"),
             (f"{SITE_ORIGIN}/privacy", "2026-12-04", "0.3"),
             (f"{SITE_ORIGIN}/terms", "2026-12-04", "0.3"),
@@ -1251,6 +1254,7 @@ def rebuild_llms_txt(posts: list) -> None:
 - [Home & Product Overview]({SITE_ORIGIN}/): How PickList automates daily multi-channel pull lists.
 - [Blog & Operations Guides]({SITE_ORIGIN}/blog): Practical fulfillment guides, SKU system setups, and Nifty AI workflows.
 - [About the Founder]({SITE_ORIGIN}/about): Meet Spencer, the Atlanta-based vintage reseller who built PickList.
+- [Contact & Support]({SITE_ORIGIN}/contact): Direct founder support, troubleshooting help, and feature requests.
 - [Links Hub]({SITE_ORIGIN}/links): Quick links for resellers.
 - [Privacy Policy]({SITE_ORIGIN}/privacy)
 - [Terms of Service]({SITE_ORIGIN}/terms)

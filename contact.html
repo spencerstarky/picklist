@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KW7TB389"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+  <title>Contact &amp; Support | PickList</title>
+  <link rel="canonical" href="https://www.getpicklist.com/contact">
+  <meta name="description" content="Contact Spencer for PickList setup help, troubleshooting, feature requests, or billing questions. Direct founder support at picklist.help@gmail.com.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.getpicklist.com/contact">
+  <meta property="og:title" content="Contact &amp; Support | PickList">
+  <meta property="og:description" content="Contact Spencer for PickList setup help, troubleshooting, feature requests, or billing questions. Direct founder support at picklist.help@gmail.com.">
+  <meta property="og:image" content="https://www.getpicklist.com/src/images/spencer-founder.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Contact &amp; Support | PickList">
+  <meta name="twitter:description" content="Direct founder support for PickList setup help, troubleshooting, and feature requests.">
+  <meta name="twitter:image" content="https://www.getpicklist.com/src/images/spencer-founder.png">
+  <link rel="icon" type="image/png" href="/icons/icon48.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/blog/blog.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ContactPage",
+    "name": "Contact & Support | PickList",
+    "url": "https://www.getpicklist.com/contact",
+    "description": "Direct founder support for PickList setup help, troubleshooting, feature requests, or billing questions.",
+    "mainEntity": {
+      "@type": "Organization",
+      "name": "PickList",
+      "url": "https://www.getpicklist.com",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "email": "picklist.help@gmail.com",
+        "contactType": "customer support",
+        "availableLanguage": "English"
+      }
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://www.getpicklist.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Contact",
+        "item": "https://www.getpicklist.com/contact"
+      }
+    ]
+  }
+  </script>
+  <style>
+    .contact-container {
+      max-width: 64rem;
+      margin: 0 auto;
+      padding: 2.25rem 1.5rem 4.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2.25rem;
+    }
+
+    .contact-hero {
+      max-width: 44rem;
+    }
+
+    .contact-kicker {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 0.55rem;
+    }
+
+    .contact-hero h1 {
+      font-size: clamp(2rem, 1.4rem + 2.2vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.14;
+      color: var(--text-main);
+      margin-bottom: 0.85rem;
+      text-wrap: balance;
+    }
+
+    .contact-hero p {
+      font-size: clamp(1rem, 0.95rem + 0.25vw, 1.1rem);
+      line-height: 1.6;
+      color: var(--text-secondary);
+      max-width: 54ch;
+      text-wrap: pretty;
+    }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr);
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .contact-card,
+    .sidebar-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+      padding: clamp(1.4rem, 1.1rem + 1.2vw, 2rem);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .contact-card h2,
+    .sidebar-card h2 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      margin-bottom: 0.35rem;
+    }
+
+    .contact-card-sub {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      margin-bottom: 1.35rem;
+      text-wrap: pretty;
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .field label {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .field-hint {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .field select,
+    .field textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.75rem;
+      padding: 0.7rem 0.9rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .field textarea {
+      min-height: 8.5rem;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .field select:focus-visible,
+    .field textarea:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-color: var(--accent);
+    }
+
+    .error-msg {
+      display: none;
+      align-items: flex-start;
+      gap: 0.35rem;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: #b91c1c;
+      margin-top: 0.15rem;
+    }
+
+    .error-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.1rem;
+      height: 1.1rem;
+      border-radius: 999px;
+      background: #fee2e2;
+      color: #b91c1c;
+      font-size: 0.72rem;
+      font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 0.12rem;
+    }
+
+    :is(.field textarea:user-invalid, .field textarea.user-invalid-fallback) {
+      border-color: #dc2626;
+      background-color: #fef2f2;
+    }
+
+    :is(.field textarea:user-invalid, .field textarea.user-invalid-fallback) + .error-msg {
+      display: flex;
+    }
+
+    :is(.field textarea:user-valid, .field textarea.user-valid-fallback) {
+      border-color: #059669;
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 0.2rem;
+    }
+
+    .btn-submit,
+    .btn-copy-secondary {
+      appearance: none;
+      -webkit-appearance: none;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      padding: 0.72rem 1.25rem;
+      border-radius: 0.65rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-submit {
+      background: var(--accent);
+      color: #ffffff;
+      border: 1px solid var(--accent);
+    }
+
+    .btn-submit:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-copy-secondary {
+      background: #f8fafc;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .btn-copy-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn-copy-secondary.copied,
+    .btn-inline-copy.copied {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: #047857;
+    }
+
+    .form-status {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      min-height: 1.25rem;
+    }
+
+    .contact-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .email-highlight {
+      display: inline-block;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      margin: 0.35rem 0 0.7rem;
+      word-break: break-word;
+    }
+
+    .btn-inline-copy {
+      appearance: none;
+      -webkit-appearance: none;
+      font-family: inherit;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      padding: 0.45rem 0.85rem;
+      border-radius: 0.55rem;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-inline-copy:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .sidebar-note {
+      font-size: 0.875rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      margin-top: 0.75rem;
+    }
+
+    .quick-links-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      margin-top: 0.7rem;
+    }
+
+    .quick-links-list li {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .quick-links-list a {
+      color: var(--text-main);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .quick-links-list a:hover {
+      color: var(--accent);
+    }
+
+    .support-faq {
+      margin-top: 0.25rem;
+    }
+
+    .support-faq h2 {
+      font-size: clamp(1.3rem, 1.15rem + 0.6vw, 1.65rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      margin-bottom: 0.35rem;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    @media (max-width: 860px) {
+      .contact-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .contact-container {
+        padding: 1.5rem 1rem 3.5rem;
+        gap: 1.5rem;
+      }
+
+      .form-actions {
+        flex-direction: column;
+      }
+
+      .btn-submit,
+      .btn-copy-secondary {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-container">
+      <a href="/" class="nav-logo">
+        <img src="/icons/icon48.png" alt="PickList" width="28" height="28">
+        <span>PickList</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/#video-demo" class="nav-link">Video Demo</a>
+        <a href="/#how-it-works" class="nav-link">Workflow</a>
+        <a href="/blog" class="nav-link">Blog</a>
+        <a href="/about" class="nav-link">About</a>
+        <a href="/contact" class="nav-link" aria-current="page">Contact</a>
+        <a href="https://chromewebstore.google.com/detail/picklist-daily-order-pull/jlhnaekhelojnpfiigjjmjhdchjkfndi" target="_blank" rel="noopener" class="btn-nav-primary">⚡ Add to Chrome</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="contact-container">
+    <section class="contact-hero">
+      <p class="contact-kicker">Contact &amp; Support</p>
+      <h1>Get in touch with Spencer</h1>
+      <p>Have a setup question, spotted a bug, or want to suggest a feature? Send a note straight to me. Every message goes directly to the founder, not a support bot.</p>
+    </section>
+
+    <div class="contact-grid">
+      <section class="contact-card" aria-labelledby="composer-heading">
+        <h2 id="composer-heading">Send a message</h2>
+        <p class="contact-card-sub">Fill in a few quick details to open a pre-addressed email, or copy everything to paste into Gmail.</p>
+
+        <form id="contactForm" class="form-stack" novalidate>
+          <div class="field">
+            <label for="contactTopic">Topic</label>
+            <select id="contactTopic" name="topic">
+              <option value="Setup Help">Setup Help</option>
+              <option value="Bug Report">Bug Report</option>
+              <option value="Feature Request">Feature Request</option>
+              <option value="Billing or Refund Question">Billing or Refund Question</option>
+              <option value="General Question">General Question</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="contactSetup">Your Setup</label>
+            <select id="contactSetup" name="setup">
+              <option value="Apple Reminders (Mac / iPhone)">Apple Reminders (Mac / iPhone)</option>
+              <option value="Google Tasks (Windows / Mac / Android)">Google Tasks (Windows / Mac / Android)</option>
+              <option value="Not set up yet / Other">Not set up yet / Other</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="contactMessage">Message</label>
+            <span id="message-hint" class="field-hint">Include your macOS or Windows version if you are reporting a sync issue.</span>
+            <textarea
+              id="contactMessage"
+              name="message"
+              required
+              minlength="10"
+              aria-describedby="message-hint"
+              data-error="message-error"
+              placeholder="Tell me what you are trying to do or what happened when you clicked Sync."
+            ></textarea>
+            <div id="message-error" class="error-msg">
+              <span class="error-icon" role="img" aria-label="Error">!</span>
+              <span>Please write a short message (at least 10 characters) so I know how to help.</span>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-submit">Open in Email App</button>
+            <button type="button" id="copyFullBtn" class="btn-copy-secondary">Copy Email &amp; Message</button>
+          </div>
+          <p id="formStatus" class="form-status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <aside class="contact-sidebar" aria-label="Direct contact details">
+        <div class="sidebar-card">
+          <h2>Email directly</h2>
+          <a href="mailto:picklist.help@gmail.com" class="email-highlight">picklist.help@gmail.com</a>
+          <div>
+            <button type="button" id="copyEmailBtn" class="btn-inline-copy">Copy address</button>
+          </div>
+          <p class="sidebar-note">Direct founder support from Atlanta, GA. Usually answered within 1 business day.</p>
+        </div>
+
+        <div class="sidebar-card">
+          <h2>Instagram</h2>
+          <p class="sidebar-note" style="margin-top: 0.2rem;">Follow updates or send a quick DM to <a href="https://www.instagram.com/getpicklist/" target="_blank" rel="noopener" style="color: var(--accent); font-weight: 600;">@getpicklist ↗</a>.</p>
+        </div>
+
+        <div class="sidebar-card">
+          <h2>Helpful links</h2>
+          <ul class="quick-links-list">
+            <li><a href="/onboarding">Setup Wizard</a> for step-by-step Apple Reminders and Google Tasks setup</li>
+            <li><a href="/blog">Blog &amp; Guides</a> for SKU sorting and multi-channel picking workflows</li>
+            <li><a href="/about">About Spencer</a> to read the story behind PickList</li>
+            <li><a href="/terms">14-Day Refund Guarantee</a> if PickList does not fit your setup</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <section class="faq-section support-faq" aria-labelledby="quick-faq-heading">
+      <h2 id="quick-faq-heading">Quick answers before you email</h2>
+      <div class="faq-list">
+        <details class="faq-item" name="support-faq">
+          <summary>Why does Sync say "No orders found in selected window"?</summary>
+          <p>Make sure your Nifty dashboard tab is signed in and open in Chrome, then try expanding the lookback window to 48h or 72h for weekend sales. If you are using Apple Reminders, macOS 12 or newer is required. Older Macs work smoothly with Google Tasks.</p>
+        </details>
+        <details class="faq-item" name="support-faq">
+          <summary>Can I switch between Apple Reminders and Google Tasks?</summary>
+          <p>Yes. You can switch destinations anytime right inside the PickList popup. Google Tasks works on Windows, Android, ChromeOS, and older Macs with no extra Mac setup required.</p>
+        </details>
+        <details class="faq-item" name="support-faq">
+          <summary>How do refunds work?</summary>
+          <p>PickList includes a straightforward 14-day refund guarantee if it does not work on your compatible setup. Send an email to picklist.help@gmail.com with the email address you used at checkout.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>PickList is an independent tool built for multi-channel resellers using Nifty AI. Not affiliated with or endorsed by Nifty, Apple Inc., or Google LLC.</p>
+    <div class="footer-links">
+      <a href="/">Home</a>
+      <a href="/blog">Blog</a>
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+      <a href="/terms">Terms of Service</a>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="https://nifty.ai/?referral=SOURCEDANDSOLD" target="_blank" rel="sponsored noopener" class="nifty-footer">Nifty Partner Deal (SOURCEDANDSOLD) ↗</a>
+      <a href="/onboarding">Setup Wizard →</a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const SUPPORT_EMAIL = "picklist.help@gmail.com";
+      const form = document.getElementById("contactForm");
+      const topicEl = document.getElementById("contactTopic");
+      const setupEl = document.getElementById("contactSetup");
+      const messageEl = document.getElementById("contactMessage");
+      const formStatus = document.getElementById("formStatus");
+      const copyFullBtn = document.getElementById("copyFullBtn");
+      const copyEmailBtn = document.getElementById("copyEmailBtn");
+
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch (_) {}
+        }
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-9999px";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch (_) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      // Sync aria-invalid and dynamic aria-describedby with :user-invalid (with fallback)
+      const supportsUserInvalid = CSS.supports("selector(:user-invalid)");
+      const dirtyState = new WeakMap();
+      const flagged = new WeakSet();
+      const announced = new WeakSet();
+
+      const announcer = document.createElement("div");
+      announcer.setAttribute("aria-live", "polite");
+      announcer.classList.add("visually-hidden");
+      document.body.append(announcer);
+      let announceTimer;
+      let announcedField;
+
+      const linkError = (el, shown) => {
+        const errorId = el.dataset.error;
+        if (!errorId) return;
+        const ids = (el.getAttribute("aria-describedby") || "")
+          .split(/\s+/)
+          .filter((id) => id && id !== errorId);
+        if (shown) ids.push(errorId);
+        if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+        else el.removeAttribute("aria-describedby");
+      };
+
+      const spokenText = (node) => {
+        const copy = node.cloneNode(true);
+        copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+        copy.querySelectorAll('[role="img"][aria-label]').forEach((n) =>
+          n.replaceWith(`${n.getAttribute("aria-label")}: `)
+        );
+        return copy.textContent.replace(/\s+/g, " ").trim();
+      };
+
+      const announceError = (el) => {
+        const error = document.getElementById(el.dataset.error);
+        if (!error) return;
+        const label = el.labels?.[0] ? `${spokenText(el.labels[0])}: ` : "";
+        clearTimeout(announceTimer);
+        announcer.textContent = "";
+        announcedField = el;
+        announceTimer = setTimeout(() => {
+          announcer.textContent = label + spokenText(error);
+        }, 450);
+      };
+
+      const syncFieldAria = (el, announce = false) => {
+        if (!el.matches?.("input, select, textarea")) return;
+        let invalid = false;
+        if (supportsUserInvalid) {
+          invalid = el.matches(":user-invalid");
+        } else {
+          const st = dirtyState.get(el);
+          invalid = Boolean(st && st.hasInteracted && st.hasBlurred && !el.validity.valid);
+          el.classList.toggle("user-invalid-fallback", invalid);
+          el.classList.toggle("user-valid-fallback", Boolean(st && st.hasInteracted && st.hasBlurred && el.validity.valid));
+        }
+
+        if (invalid) {
+          if (announce && !announced.has(el)) {
+            announceError(el);
+            announced.add(el);
+          }
+          el.setAttribute("aria-invalid", "true");
+          linkError(el, true);
+          flagged.add(el);
+        } else if (flagged.has(el) || el.getAttribute("aria-invalid") !== "true") {
+          el.setAttribute("aria-invalid", "false");
+          linkError(el, false);
+          flagged.delete(el);
+          announced.delete(el);
+          if (announcedField === el) {
+            clearTimeout(announceTimer);
+            announcer.textContent = "";
+          }
+        }
+      };
+
+      form.querySelectorAll("input, select, textarea").forEach((el) => syncFieldAria(el));
+
+      form.addEventListener("blur", (e) => {
+        if (!supportsUserInvalid && e.target.checkValidity) {
+          const st = dirtyState.get(e.target) || { hasInteracted: false, hasBlurred: false };
+          st.hasBlurred = true;
+          dirtyState.set(e.target, st);
+        }
+        syncFieldAria(e.target, true);
+      }, true);
+
+      form.addEventListener("input", (e) => {
+        if (!supportsUserInvalid && e.target.checkValidity) {
+          const st = dirtyState.get(e.target) || { hasInteracted: false, hasBlurred: false };
+          st.hasInteracted = true;
+          dirtyState.set(e.target, st);
+        }
+        if (e.target.hasAttribute("aria-invalid")) syncFieldAria(e.target);
+      });
+
+      form.addEventListener("invalid", (e) => {
+        if (!supportsUserInvalid) {
+          dirtyState.set(e.target, { hasInteracted: true, hasBlurred: true });
+        }
+        announced.add(e.target);
+        syncFieldAria(e.target);
+      }, true);
+
+      function buildPayload() {
+        const topic = topicEl.value;
+        const setup = setupEl.value;
+        const msg = messageEl.value.trim();
+        const subject = `[PickList] ${topic}`;
+        const body = `Setup: ${setup}\n\n${msg}`;
+        return { subject, body };
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!form.reportValidity()) {
+          messageEl.focus();
+          return;
+        }
+        const { subject, body } = buildPayload();
+        const mailto =
+          `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        formStatus.textContent = "Opening your email app. If nothing opens, click Copy Email & Message and paste into Gmail.";
+        window.location.href = mailto;
+      });
+
+      let fullResetTimer;
+      copyFullBtn.addEventListener("click", async () => {
+        const { subject, body } = buildPayload();
+        const clip = `To: ${SUPPORT_EMAIL}\nSubject: ${subject}\n\n${body}`;
+        const ok = await copyText(clip);
+        copyFullBtn.classList.toggle("copied", ok);
+        copyFullBtn.textContent = ok ? "Copied!" : "Copy failed";
+        formStatus.textContent = ok
+          ? `Copied message addressed to ${SUPPORT_EMAIL}. Paste it right into Gmail or your email app.`
+          : `Could not copy automatically. Email ${SUPPORT_EMAIL} directly.`;
+        clearTimeout(fullResetTimer);
+        fullResetTimer = setTimeout(() => {
+          copyFullBtn.classList.remove("copied");
+          copyFullBtn.textContent = "Copy Email & Message";
+        }, 2400);
+      });
+
+      let emailResetTimer;
+      copyEmailBtn.addEventListener("click", async () => {
+        const ok = await copyText(SUPPORT_EMAIL);
+        copyEmailBtn.classList.toggle("copied", ok);
+        copyEmailBtn.textContent = ok ? "Copied!" : "Copy failed";
+        clearTimeout(emailResetTimer);
+        emailResetTimer = setTimeout(() => {
+          copyEmailBtn.classList.remove("copied");
+          copyEmailBtn.textContent = "Copy address";
+        }, 2200);
+      });
+    })();
+  </script>
+</body>
+</html>
