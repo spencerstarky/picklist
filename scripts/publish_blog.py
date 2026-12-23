@@ -167,7 +167,29 @@ def rich_text_to_plain(rich_text_list) -> str:
     return "".join(item.get("plain_text", "") for item in (rich_text_list or []))
 
 
-def rich_text_to_html(rich_text_list) -> str:
+def upgrade_nifty_href(href: str, affiliate_url: str) -> str:
+    """Appends the Nifty referral parameter to bare nifty.ai / www.nifty.ai links (leaves app.nifty.ai untouched)."""
+    if not href:
+        return href
+    match = re.match(r"^https?://(?:www\.)?nifty\.ai(?:/([^?#]*))?(\?[^#]*)?(#.*)?$", href, flags=re.IGNORECASE)
+    if not match:
+        return href
+    path_part = match.group(1) or ""
+    query_part = match.group(2) or ""
+    frag_part = match.group(3) or ""
+    if "referral=" in query_part.lower():
+        return href
+    # Root homepage link -> use exact configured affiliate URL
+    if not path_part and not query_part and not frag_part:
+        return affiliate_url
+    # Subpath or query link -> preserve destination while adding referral param
+    ref_match = re.search(r"([?&])(referral=[^&#]+)", affiliate_url, flags=re.IGNORECASE)
+    ref_param = ref_match.group(2) if ref_match else "referral=SOURCEDANDSOLD"
+    sep = "&" if query_part else "?"
+    return f"https://nifty.ai/{path_part}{query_part}{sep}{ref_param}{frag_part}"
+
+
+def rich_text_to_html(rich_text_list, affiliate_url: str = DEFAULT_NIFTY_AFFILIATE_URL) -> str:
     parts = []
     for item in rich_text_list or []:
         text = html.escape(item.get("plain_text", ""))
@@ -184,7 +206,9 @@ def rich_text_to_html(rich_text_list) -> str:
         if isinstance(href, dict):
             href = href.get("url")
         if href and re.match(r"^https?://", href):
-            rel = ' rel="sponsored noopener"' if "nifty.ai" in href else ' rel="noopener"'
+            href = upgrade_nifty_href(href, affiliate_url)
+            is_nifty_aff = "nifty.ai" in href.lower() and "referral=" in href.lower()
+            rel = ' rel="sponsored noopener"' if is_nifty_aff else ' rel="noopener"'
             text = f'<a href="{html.escape(href, quote=True)}" target="_blank"{rel}>{text}</a>'
         parts.append(text)
     return "".join(parts)
@@ -202,10 +226,29 @@ def find_unfilled_placeholders(text: str) -> list:
 
 
 def replace_affiliate_placeholders(text: str, affiliate_url: str) -> str:
-    # Replace backtick/code-wrapped and bare placeholder forms cleanly
+    # Replace markdown-wrapped, code-wrapped, and bare placeholder forms cleanly
     safe_url = html.escape(affiliate_url, quote=True)
-    nifty_link = f'<a href="{safe_url}" target="_blank" rel="sponsored noopener">Nifty AI</a>'
     out = text or ""
+
+    def _md_repl(m):
+        label = m.group(1)
+        return f'<a href="{safe_url}" target="_blank" rel="sponsored noopener">{label}</a>'
+
+    # Handle [label]([NIFTY_AFFILIATE_LINK]) (code-wrapped or bare)
+    out = re.sub(
+        r"<code>\[([^\]]+)\]\(\[NIFTY_AFFILIATE_LINK\]\)</code>",
+        _md_repl,
+        out,
+        flags=re.IGNORECASE,
+    )
+    out = re.sub(
+        r"\[([^\]]+)\]\(\[NIFTY_AFFILIATE_LINK\]\)",
+        _md_repl,
+        out,
+        flags=re.IGNORECASE,
+    )
+
+    nifty_link = f'<a href="{safe_url}" target="_blank" rel="sponsored noopener">Nifty AI</a>'
     out = out.replace("<code>[NIFTY_AFFILIATE_LINK]</code>", nifty_link)
     out = out.replace("[NIFTY_AFFILIATE_LINK]", nifty_link)
 
@@ -319,7 +362,7 @@ def blocks_to_article_html(
         payload = blk.get(btype) or {}
         plain = rich_text_to_plain(payload.get("rich_text", [])).strip()
         rich_html = replace_affiliate_placeholders(
-            rich_text_to_html(payload.get("rich_text", [])), affiliate_url
+            rich_text_to_html(payload.get("rich_text", []), affiliate_url), affiliate_url
         )
 
         # Skip internal draft scaffolding headings
@@ -431,6 +474,22 @@ def blocks_to_article_html(
         html_parts.pop(0)
     while html_parts and html_parts[-1] == "<hr>":
         html_parts.pop()
+
+    # Guarantee every published post contains at least one Nifty affiliate link
+    body_so_far = "\n".join(html_parts)
+    has_nifty_aff = bool(
+        re.search(r"nifty\.ai[^\"'\s]*referral=", body_so_far, flags=re.IGNORECASE)
+        or (affiliate_url and html.escape(affiliate_url, quote=True) in body_so_far)
+    )
+    if not has_nifty_aff:
+        safe_aff_url = html.escape(affiliate_url, quote=True)
+        html_parts.append(
+            '<aside class="nifty-note">\n'
+            "  <strong>Partner note:</strong> PickList pulls your unshipped orders directly from Nifty AI. "
+            f'If you are setting up Nifty AI for multi-channel cross-listing, use code <code>SOURCEDANDSOLD</code> via '
+            f'<a href="{safe_aff_url}" target="_blank" rel="sponsored noopener">nifty.ai</a>.\n'
+            "</aside>"
+        )
 
     if faqs:
         faq_items_html = []
