@@ -1317,7 +1317,6 @@ def main(argv=None) -> int:
         title = rich_text_to_plain((props.get("Title") or {}).get("title", [])).strip()
         pillar = ((props.get("Pillar") or {}).get("select") or {}).get("name") or "PickList Direct"
         keyword = rich_text_to_plain((props.get("Target Keyword") or {}).get("rich_text", [])).strip()
-        pub_date = ((props.get("Draft Date") or {}).get("date") or {}).get("start") or today
         current_publish_url = (props.get("Publish URL") or {}).get("url") or ""
         slug = slugify(title)
         live_url = f"{SITE_ORIGIN}/blog/{slug}"
@@ -1378,7 +1377,7 @@ def main(argv=None) -> int:
             "description": meta_desc,
             "pillar": pillar,
             "keyword": keyword,
-            "publishedAt": (existing_entry or {}).get("publishedAt") or pub_date,
+            "publishedAt": (existing_entry or {}).get("publishedAt") or today,
             "updatedAt": today,
             "readTime": estimate_read_time(plain_text),
             "image": card_image or DEFAULT_CARD_IMAGE,
