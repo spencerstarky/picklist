@@ -1,0 +1,58 @@
+name: Auto-Publish Notion Blog Posts
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Force re-publish even if Notion last_edited_time is unchanged
+        required: false
+        type: boolean
+        default: false
+  repository_dispatch:
+    types: [publish-blog]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-blog
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Publish Notion posts marked "Published"
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          NIFTY_AFFILIATE_URL: ${{ vars.NIFTY_AFFILIATE_URL || 'https://nifty.ai/?referral=SOURCEDANDSOLD' }}
+        run: |
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then
+            python3 scripts/publish_blog.py --force
+          else
+            python3 scripts/publish_blog.py
+          fi
+
+      - name: Commit and push published blog changes
+        run: |
+          if [ -n "$(git status --porcelain blog/ sitemap.xml llms.txt)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add blog/ sitemap.xml llms.txt
+            git commit -m "chore(blog): auto-publish posts from Notion"
+            git push origin main
+          else
+            echo "No new or updated Published posts to deploy."
+          fi

@@ -28,6 +28,7 @@ import xml.etree.ElementTree as ET
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 BLOG_DIR = REPO_ROOT / "blog"
+BLOG_IMAGES_DIR = BLOG_DIR / "images"
 POSTS_JSON = BLOG_DIR / "posts.json"
 BLOG_INDEX_HTML = BLOG_DIR / "index.html"
 SITEMAP_XML = REPO_ROOT / "sitemap.xml"
@@ -201,16 +202,85 @@ def find_unfilled_placeholders(text: str) -> list:
 
 
 def replace_affiliate_placeholders(text: str, affiliate_url: str) -> str:
-    # Replace markdown form [NIFTY_AFFILIATE_LINK] with an HTML anchor or markdown link
+    # Replace backtick/code-wrapped and bare placeholder forms cleanly
     safe_url = html.escape(affiliate_url, quote=True)
-    html_link = f'<a href="{safe_url}" target="_blank" rel="sponsored noopener">Nifty AI</a>'
-    return (text or "").replace("[NIFTY_AFFILIATE_LINK]", html_link)
+    nifty_link = f'<a href="{safe_url}" target="_blank" rel="sponsored noopener">Nifty AI</a>'
+    out = text or ""
+    out = out.replace("<code>[NIFTY_AFFILIATE_LINK]</code>", nifty_link)
+    out = out.replace("[NIFTY_AFFILIATE_LINK]", nifty_link)
+
+    picklist_link = f'<a href="{SITE_ORIGIN}">getpicklist.com</a>'
+    out = re.sub(
+        r"<code>\[https?://(?:www\.)?getpicklist\.com\]\(https?://(?:www\.)?getpicklist\.com/?\)</code>",
+        picklist_link,
+        out,
+        flags=re.IGNORECASE,
+    )
+    out = re.sub(
+        r"\[https?://(?:www\.)?getpicklist\.com\]\(https?://(?:www\.)?getpicklist\.com/?\)",
+        picklist_link,
+        out,
+        flags=re.IGNORECASE,
+    )
+    return out
 
 
-def blocks_to_article_html(blocks: list, affiliate_url: str) -> tuple:
+def download_notion_image(image_url: str, slug: str, idx: int) -> str:
+    """Downloads a Notion image locally to blog/images/ so expiring S3 URLs never break."""
+    BLOG_IMAGES_DIR.mkdir(parents=True, exist_ok=True)
+    url_path = image_url.split("?", 1)[0].lower()
+    ext = ".png"
+    for cand in (".jpg", ".jpeg", ".png", ".webp", ".gif"):
+        if url_path.endswith(cand):
+            ext = cand
+            break
+    filename = f"{slug}-{idx}{ext}"
+    dest = BLOG_IMAGES_DIR / filename
+    req = urllib.request.Request(image_url, headers={"User-Agent": "PickListBlogPublisher/1.0"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        ctype = (resp.headers.get("Content-Type") or "").lower()
+        if "jpeg" in ctype or "jpg" in ctype:
+            ext = ".jpg"
+            filename = f"{slug}-{idx}{ext}"
+            dest = BLOG_IMAGES_DIR / filename
+        elif "webp" in ctype:
+            ext = ".webp"
+            filename = f"{slug}-{idx}{ext}"
+            dest = BLOG_IMAGES_DIR / filename
+        elif "gif" in ctype:
+            ext = ".gif"
+            filename = f"{slug}-{idx}{ext}"
+            dest = BLOG_IMAGES_DIR / filename
+        dest.write_bytes(resp.read())
+    return f"/blog/images/{filename}"
+
+
+def should_skip_post(
+    existing_entry: dict,
+    page_edited_at: str,
+    current_publish_url: str,
+    live_url: str,
+    output_file: pathlib.Path,
+    force: bool = False,
+) -> bool:
+    if force or not existing_entry:
+        return False
+    if not output_file.is_file():
+        return False
+    if (current_publish_url or "").strip() != live_url:
+        return False
+    return bool(page_edited_at) and existing_entry.get("notionEditedAt") == page_edited_at
+
+
+def blocks_to_article_html(
+    blocks: list,
+    affiliate_url: str,
+    slug: str = "post",
+    download_images: bool = True,
+) -> tuple:
     """
     Converts Notion blocks to clean semantic HTML, stripping internal draft
-    metadata callouts and extracting Meta Description / FAQs when present.
+    metadata callouts/scaffolding and extracting Meta Description / FAQs when present.
     Returns (body_html, meta_description, faqs, plain_text_for_checks).
     """
     # Filter out the leading AI draft status callout
@@ -225,7 +295,7 @@ def blocks_to_article_html(blocks: list, affiliate_url: str) -> tuple:
     plain_all = "\n".join(
         rich_text_to_plain((b.get(b.get("type", ""), {}) or {}).get("rich_text", []))
         for b in cleaned
-        if b.get("type") not in ("divider",)
+        if b.get("type") not in ("divider", "image")
     )
 
     meta_description = ""
@@ -236,6 +306,7 @@ def blocks_to_article_html(blocks: list, affiliate_url: str) -> tuple:
     in_meta_section = False
     in_faq_section = False
     current_faq_q = None
+    image_idx = 0
 
     def close_list():
         nonlocal open_list
@@ -302,7 +373,29 @@ def blocks_to_article_html(blocks: list, affiliate_url: str) -> tuple:
                 current_faq_q = None
             continue
 
-        if btype == "bulleted_list_item":
+        if btype == "image":
+            close_list()
+            img_type = payload.get("type", "")
+            raw_url = ""
+            if img_type == "file":
+                raw_url = (payload.get("file") or {}).get("url", "")
+            elif img_type == "external":
+                raw_url = (payload.get("external") or {}).get("url", "")
+            if raw_url:
+                image_idx += 1
+                caption = rich_text_to_plain(payload.get("caption", [])).strip()
+                alt_text = html.escape(caption or slug.replace("-", " "), quote=True)
+                src = raw_url
+                if download_images:
+                    try:
+                        src = download_notion_image(raw_url, slug, image_idx)
+                    except Exception as exc:
+                        print(f"[warn] Could not download image {image_idx} for {slug}: {exc}", file=sys.stderr)
+                cap_html = f"<figcaption>{html.escape(caption)}</figcaption>" if caption else ""
+                html_parts.append(
+                    f'<figure class="article-figure"><img src="{html.escape(src, quote=True)}" alt="{alt_text}" loading="lazy">{cap_html}</figure>'
+                )
+        elif btype == "bulleted_list_item":
             if open_list != "ul":
                 close_list()
                 html_parts.append("<ul>")
@@ -332,6 +425,12 @@ def blocks_to_article_html(blocks: list, affiliate_url: str) -> tuple:
             html_parts.append(f"<p>{rich_html}</p>")
 
     close_list()
+
+    # Strip stray leading/trailing horizontal rules left over from draft scaffolding
+    while html_parts and html_parts[0] == "<hr>":
+        html_parts.pop(0)
+    while html_parts and html_parts[-1] == "<hr>":
+        html_parts.pop()
 
     if faqs:
         faq_items_html = []
@@ -681,6 +780,7 @@ def main(argv=None) -> int:
     parser.add_argument("--title", default=None, help="Publish a specific post matching this title substring.")
     parser.add_argument("--page-id", default=None, help="Publish a specific Notion page ID.")
     parser.add_argument("--rebuild-index", action="store_true", help="Rebuild blog/index.html, sitemap.xml, and llms.txt from blog/posts.json only.")
+    parser.add_argument("--force", action="store_true", help="Force re-publishing even if Notion last_edited_time is unchanged.")
     parser.add_argument("--allow-placeholders", action="store_true", help="Bypass safety check for unfilled bracket placeholders.")
     args = parser.parse_args(argv)
 
@@ -718,19 +818,41 @@ def main(argv=None) -> int:
         return 0
 
     existing_by_slug = {p["slug"]: p for p in posts}
+    existing_by_page_id = {p["notionPageId"]: p for p in posts if p.get("notionPageId")}
     published_count = 0
+    unchanged_count = 0
     today = datetime.date.today().isoformat()
 
     for page in pages:
         props = page.get("properties", {})
+        page_id = page["id"]
+        page_edited_at = page.get("last_edited_time") or ""
         title = rich_text_to_plain((props.get("Title") or {}).get("title", [])).strip()
         pillar = ((props.get("Pillar") or {}).get("select") or {}).get("name") or "PickList Direct"
         keyword = rich_text_to_plain((props.get("Target Keyword") or {}).get("rich_text", [])).strip()
         pub_date = ((props.get("Draft Date") or {}).get("date") or {}).get("start") or today
+        current_publish_url = (props.get("Publish URL") or {}).get("url") or ""
         slug = slugify(title)
+        live_url = f"{SITE_ORIGIN}/blog/{slug}"
+        out_file = BLOG_DIR / f"{slug}.html"
 
-        blocks = get_block_children(token, page["id"])
-        body_html, meta_desc, faqs, plain_text = blocks_to_article_html(blocks, affiliate_url)
+        existing_entry = existing_by_page_id.get(page_id) or existing_by_slug.get(slug)
+        if should_skip_post(
+            existing_entry,
+            page_edited_at,
+            current_publish_url,
+            live_url,
+            out_file,
+            force=args.force,
+        ):
+            print(f"[unchanged] '{title}' (last_edited_time={page_edited_at})")
+            unchanged_count += 1
+            continue
+
+        blocks = get_block_children(token, page_id)
+        body_html, meta_desc, faqs, plain_text = blocks_to_article_html(
+            blocks, affiliate_url, slug=slug, download_images=True
+        )
 
         unfilled = find_unfilled_placeholders(plain_text)
         if unfilled and not args.allow_placeholders:
@@ -745,40 +867,47 @@ def main(argv=None) -> int:
             first_para = re.sub(r"<[^>]+>", "", body_html)
             meta_desc = " ".join(first_para.split())[:152].rstrip() + "..."
 
+        final_edited_at = page_edited_at
+        if current_publish_url != live_url:
+            updated_page = notion_request(
+                token,
+                "PATCH",
+                f"/pages/{page_id}",
+                {"properties": {"Publish URL": {"url": live_url}}},
+            )
+            final_edited_at = updated_page.get("last_edited_time") or page_edited_at
+
         post_entry = {
             "slug": slug,
             "title": title,
             "description": meta_desc,
             "pillar": pillar,
             "keyword": keyword,
-            "publishedAt": pub_date,
+            "publishedAt": (existing_entry or {}).get("publishedAt") or pub_date,
             "updatedAt": today,
             "readTime": estimate_read_time(plain_text),
             "notionUrl": page.get("url", ""),
+            "notionPageId": page_id,
+            "notionEditedAt": final_edited_at,
         }
 
         page_html = render_article_page(post_entry, body_html, faqs)
-        out_file = BLOG_DIR / f"{slug}.html"
         BLOG_DIR.mkdir(parents=True, exist_ok=True)
         out_file.write_text(page_html, encoding="utf-8")
 
         existing_by_slug[slug] = post_entry
-        live_url = f"{SITE_ORIGIN}/blog/{slug}"
-        notion_request(
-            token,
-            "PATCH",
-            f"/pages/{page['id']}",
-            {"properties": {"Publish URL": {"url": live_url}}},
-        )
         print(f"[published] {out_file.relative_to(REPO_ROOT)} -> {live_url}")
         published_count += 1
 
-    all_posts = list(existing_by_slug.values())
-    save_posts_registry(all_posts)
-    rebuild_blog_index(all_posts)
-    rebuild_sitemap(all_posts)
-    rebuild_llms_txt(all_posts)
-    print(f"Done: {published_count} published, total registry size={len(all_posts)}.")
+    if published_count > 0 or args.force:
+        all_posts = list(existing_by_slug.values())
+        save_posts_registry(all_posts)
+        rebuild_blog_index(all_posts)
+        rebuild_sitemap(all_posts)
+        rebuild_llms_txt(all_posts)
+        print(f"Done: {published_count} published, {unchanged_count} unchanged, total registry size={len(all_posts)}.")
+    else:
+        print(f"Done: 0 published, {unchanged_count} unchanged (working tree untouched).")
     return 0
 
 
