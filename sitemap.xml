@@ -6,6 +6,16 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://www.getpicklist.com/blog</loc>
+    <lastmod>2026-12-23</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.getpicklist.com/blog/sku-sorted-pick-lists-for-multi-channel-resellers</loc>
+    <lastmod>2026-12-23</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://www.getpicklist.com/links</loc>
     <lastmod>2026-12-04</lastmod>
     <priority>0.7</priority>

@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>PickList Blog Draft Trigger</title>
+  <link rel="icon" type="image/png" href="icons/icon48.png">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --success-text: #166534;
+      --error-bg: #fef2f2;
+      --error-border: #fecaca;
+      --error-text: #991b1b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 34rem;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: 2rem;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      margin-bottom: 1.25rem;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+    }
+
+    h1 {
+      font-size: clamp(1.35rem, 1.1rem + 1vw, 1.65rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.4rem;
+      text-wrap: balance;
+    }
+
+    .subtitle {
+      font-size: 0.9375rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+
+    .field {
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.35rem;
+    }
+
+    input[type="password"],
+    select {
+      width: 100%;
+      padding: 0.65rem 0.75rem;
+      font-size: 0.9375rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.5rem;
+    }
+
+    input[type="password"]:focus-visible,
+    select:focus-visible,
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 480px) {
+      .row-2 { grid-template-columns: 1fr; }
+    }
+
+    .remember-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin: -0.35rem 0 1.25rem;
+      font-size: 0.8125rem;
+      color: var(--muted);
+    }
+
+    .remember-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin: 0;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 0;
+      text-decoration: underline;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 0.625rem;
+      padding: 0.8rem 1rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .spinner {
+      width: 1rem;
+      height: 1rem;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .status {
+      margin-top: 1.25rem;
+      padding: 0.9rem 1rem;
+      border-radius: 0.625rem;
+      font-size: 0.875rem;
+      display: none;
+    }
+
+    .status.show { display: block; }
+    .status.info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+    .status.success { background: var(--success-bg); border: 1px solid var(--success-border); color: var(--success-text); }
+    .status.error { background: var(--error-bg); border: 1px solid var(--error-border); color: var(--error-text); }
+
+    .results-list {
+      list-style: none;
+      margin-top: 0.65rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .results-list a {
+      color: inherit;
+      font-weight: 600;
+      text-decoration: underline;
+    }
+
+    .results-meta {
+      display: block;
+      font-size: 0.78rem;
+      opacity: 0.85;
+    }
+
+    .footer-links {
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+    }
+
+    .footer-links a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .footer-links a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <a href="/" class="brand">
+      <img src="icons/icon48.png" alt="PickList" width="28" height="28">
+      <span>PickList Blog Engine</span>
+    </a>
+
+    <h1>Generate Blog Drafts</h1>
+    <p class="subtitle">Pulls your active Knowledge Base, unused anecdotes, and next queued Notion ideas, runs the banned-word linter, and moves finished drafts to <strong>AI Draft Ready</strong>.</p>
+
+    <form id="triggerForm">
+      <div class="field">
+        <label for="secretInput">Trigger Secret (<code>BLOG_WEBHOOK_SECRET</code>)</label>
+        <input type="password" id="secretInput" name="secret" autocomplete="current-password" required placeholder="Paste your Vercel BLOG_WEBHOOK_SECRET">
+      </div>
+
+      <div class="remember-row">
+        <label class="remember-label" for="rememberCheckbox">
+          <input type="checkbox" id="rememberCheckbox" checked>
+          Remember on this browser
+        </label>
+        <button type="button" class="link-btn" id="clearSecretBtn">Clear saved key</button>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="countSelect">Draft Count</label>
+          <select id="countSelect" name="count">
+            <option value="1">1 Draft</option>
+            <option value="3" selected>3 Drafts (1 Week)</option>
+            <option value="6">6 Drafts (2 Weeks)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="pillarSelect">Content Pillar</label>
+          <select id="pillarSelect" name="pillar">
+            <option value="">All Pillars</option>
+            <option value="PickList Direct">PickList Direct</option>
+            <option value="Nifty Affiliate">Nifty Affiliate</option>
+            <option value="SEO Pain-Point">SEO Pain-Point</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary" id="submitBtn">
+        <span id="btnLabel">⚡ Generate Blog Drafts Now</span>
+      </button>
+    </form>
+
+    <div id="statusBox" class="status" role="status" aria-live="polite"></div>
+
+    <div class="footer-links">
+      <a href="https://app.notion.com/p/43f98c09db3d80018758ee2035f07897" target="_blank" rel="noopener">Open Notion Dashboard ↗</a>
+      <a href="/blog">View Live Blog →</a>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "picklist_blog_trigger_secret";
+      const form = document.getElementById("triggerForm");
+      const secretInput = document.getElementById("secretInput");
+      const rememberCheckbox = document.getElementById("rememberCheckbox");
+      const clearSecretBtn = document.getElementById("clearSecretBtn");
+      const countSelect = document.getElementById("countSelect");
+      const pillarSelect = document.getElementById("pillarSelect");
+      const submitBtn = document.getElementById("submitBtn");
+      const btnLabel = document.getElementById("btnLabel");
+      const statusBox = document.getElementById("statusBox");
+
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) secretInput.value = saved;
+      } catch (_) {}
+
+      clearSecretBtn.addEventListener("click", () => {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        secretInput.value = "";
+        secretInput.focus();
+      });
+
+      function showStatus(kind, message, items) {
+        statusBox.className = "status show " + kind;
+        statusBox.textContent = "";
+        const heading = document.createElement("strong");
+        heading.textContent = message;
+        statusBox.appendChild(heading);
+
+        if (Array.isArray(items) && items.length) {
+          const ul = document.createElement("ul");
+          ul.className = "results-list";
+          items.forEach((item) => {
+            const li = document.createElement("li");
+            if (item.url) {
+              const a = document.createElement("a");
+              a.href = item.url;
+              a.target = "_blank";
+              a.rel = "noopener";
+              a.textContent = item.title || "Untitled draft";
+              li.appendChild(a);
+            } else {
+              li.textContent = item.title || "Untitled draft";
+            }
+            if (item.meta) {
+              const span = document.createElement("span");
+              span.className = "results-meta";
+              span.textContent = item.meta;
+              li.appendChild(span);
+            }
+            ul.appendChild(li);
+          });
+          statusBox.appendChild(ul);
+        }
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const secret = secretInput.value.trim();
+        if (!secret) {
+          showStatus("error", "Please enter your BLOG_WEBHOOK_SECRET.");
+          return;
+        }
+
+        try {
+          if (rememberCheckbox.checked) localStorage.setItem(STORAGE_KEY, secret);
+          else localStorage.removeItem(STORAGE_KEY);
+        } catch (_) {}
+
+        submitBtn.disabled = true;
+        btnLabel.textContent = "Generating drafts...";
+        const spinner = document.createElement("span");
+        spinner.className = "spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        submitBtn.insertBefore(spinner, btnLabel);
+        showStatus("info", "Calling Gemini & updating Notion. This usually takes 15–45 seconds...");
+
+        const payload = {
+          count: parseInt(countSelect.value, 10) || 3,
+          pillar: pillarSelect.value || null
+        };
+
+        try {
+          const resp = await fetch("/api/generate-drafts", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-blog-secret": secret
+            },
+            body: JSON.stringify(payload)
+          });
+          const data = await resp.json().catch(() => ({}));
+
+          if (!resp.ok || !data.ok) {
+            showStatus("error", data.error || ("Request failed (HTTP " + resp.status + ")."));
+            return;
+          }
+
+          const rows = [];
+          (data.drafted || []).forEach((d) => {
+            rows.push({ title: d.title, url: d.url, meta: "Drafted · " + (d.pillar || "General") + " · Lint: " + d.lint });
+          });
+          (data.skipped || []).forEach((s) => {
+            rows.push({ title: s.title, url: s.url, meta: "Skipped · " + s.reason });
+          });
+          (data.failed || []).forEach((f) => {
+            rows.push({ title: f.title, url: f.url, meta: "Failed · " + f.error });
+          });
+
+          const countDrafted = (data.drafted || []).length;
+          if (countDrafted === 0 && rows.length === 0) {
+            showStatus("info", data.message || "No matching 'Idea' rows found in Notion.");
+          } else {
+            showStatus("success", "Done: " + countDrafted + " drafted, " + (data.skipped || []).length + " skipped, " + (data.failed || []).length + " failed.", rows);
+          }
+        } catch (err) {
+          showStatus("error", "Network error: " + (err.message || String(err)));
+        } finally {
+          submitBtn.disabled = false;
+          spinner.remove();
+          btnLabel.textContent = "⚡ Generate Blog Drafts Now";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

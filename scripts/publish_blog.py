@@ -1,0 +1,786 @@
+#!/usr/bin/env python3
+"""
+PickList Notion -> Static Blog Publisher
+
+Reads finished blog posts from the Notion Content Pipeline database
+(Status == "Published", or targeted with --title / --page-id), blocks
+publishing if unfilled placeholder brackets remain, replaces
+[NIFTY_AFFILIATE_LINK] with your configured affiliate URL, renders an
+SEO/GEO-ready static HTML page at blog/<slug>.html with Article,
+BreadcrumbList, and FAQPage JSON-LD, updates blog/posts.json, regenerates
+blog/index.html + sitemap.xml + llms.txt, and writes the live Publish URL
+back to Notion.
+
+Zero third-party dependencies (Python 3 standard library only).
+"""
+
+import argparse
+import datetime
+import html
+import json
+import os
+import pathlib
+import re
+import sys
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+BLOG_DIR = REPO_ROOT / "blog"
+POSTS_JSON = BLOG_DIR / "posts.json"
+BLOG_INDEX_HTML = BLOG_DIR / "index.html"
+SITEMAP_XML = REPO_ROOT / "sitemap.xml"
+LLMS_TXT = REPO_ROOT / "llms.txt"
+DEFAULT_ENV_PATH = REPO_ROOT / ".env"
+
+SITE_ORIGIN = "https://www.getpicklist.com"
+CHROME_STORE_URL = "https://chromewebstore.google.com/detail/picklist-daily-order-pull/jlhnaekhelojnpfiigjjmjhdchjkfndi"
+DEFAULT_NIFTY_AFFILIATE_URL = "https://nifty.ai/?referral=SOURCEDANDSOLD"
+DEFAULT_PIPELINE_DB_ID = "43f98c09-db3d-81ff-82da-d1b4b3f69ce3"
+NOTION_API_BASE = "https://api.notion.com/v1"
+NOTION_VERSION = "2022-06-28"
+
+PLACEHOLDER_PATTERNS = [
+    r"\[HOOK\s*/\s*PERSONAL ANECDOTE",
+    r"\[SCREENSHOT\s*/\s*REAL METRIC",
+    r"\[HOT TAKE",
+]
+
+PILLAR_BADGE_CLASSES = {
+    "PickList Direct": "pillar-picklist",
+    "Nifty Affiliate": "pillar-nifty",
+    "SEO Pain-Point": "pillar-seo",
+}
+
+
+def load_dotenv(env_path: pathlib.Path = DEFAULT_ENV_PATH) -> None:
+    if not env_path.is_file():
+        return
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip()
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+            val = val[1:-1]
+        if key and key not in os.environ:
+            os.environ[key] = val
+
+
+def slugify(text: str, max_len: int = 72) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")
+    return (slug[:max_len].rstrip("-")) or "post"
+
+
+def format_display_date(iso_date: str) -> str:
+    try:
+        d = datetime.date.fromisoformat(iso_date[:10])
+        return d.strftime("%b %d, %Y").replace(" 0", " ")
+    except ValueError:
+        return iso_date
+
+
+def format_long_date(iso_date: str) -> str:
+    try:
+        d = datetime.date.fromisoformat(iso_date[:10])
+        return d.strftime("%B %d, %Y").replace(" 0", " ")
+    except ValueError:
+        return iso_date
+
+
+def estimate_read_time(text: str) -> str:
+    words = len(re.findall(r"\b\w+\b", text or ""))
+    mins = max(2, round(words / 220))
+    return f"{mins} min read"
+
+
+# ---------------------------------------------------------------------------
+# Notion Client
+# ---------------------------------------------------------------------------
+class NotionPublisherError(RuntimeError):
+    pass
+
+
+def notion_request(token: str, method: str, path: str, payload=None):
+    url = f"{NOTION_API_BASE}{path}"
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(
+        url,
+        data=data,
+        method=method,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Notion-Version": NOTION_VERSION,
+            "Content-Type": "application/json",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            body = resp.read().decode("utf-8")
+            return json.loads(body) if body else {}
+    except urllib.error.HTTPError as exc:
+        raw = exc.read().decode("utf-8", errors="replace")
+        try:
+            msg = json.loads(raw).get("message", raw)
+        except json.JSONDecodeError:
+            msg = raw
+        raise NotionPublisherError(f"Notion API {method} {path} failed ({exc.code}): {msg}") from None
+
+
+def get_block_children(token: str, block_id: str) -> list:
+    results = []
+    cursor = None
+    while True:
+        path = f"/blocks/{block_id}/children?page_size=100"
+        if cursor:
+            path += f"&start_cursor={cursor}"
+        data = notion_request(token, "GET", path)
+        results.extend(data.get("results", []))
+        if not data.get("has_more") or not data.get("next_cursor"):
+            break
+        cursor = data["next_cursor"]
+    return results
+
+
+def query_database(token: str, database_id: str, filter_obj=None) -> list:
+    results = []
+    cursor = None
+    while True:
+        payload = {"page_size": 100}
+        if filter_obj:
+            payload["filter"] = filter_obj
+        if cursor:
+            payload["start_cursor"] = cursor
+        data = notion_request(token, "POST", f"/databases/{database_id}/query", payload)
+        results.extend(data.get("results", []))
+        if not data.get("has_more") or not data.get("next_cursor"):
+            break
+        cursor = data["next_cursor"]
+    return results
+
+
+def rich_text_to_plain(rich_text_list) -> str:
+    return "".join(item.get("plain_text", "") for item in (rich_text_list or []))
+
+
+def rich_text_to_html(rich_text_list) -> str:
+    parts = []
+    for item in rich_text_list or []:
+        text = html.escape(item.get("plain_text", ""))
+        ann = item.get("annotations") or {}
+        if ann.get("code"):
+            text = f"<code>{text}</code>"
+        if ann.get("bold"):
+            text = f"<strong>{text}</strong>"
+        if ann.get("italic"):
+            text = f"<em>{text}</em>"
+        if ann.get("strikethrough"):
+            text = f"<s>{text}</s>"
+        href = item.get("href") or (item.get("text") or {}).get("link", {})
+        if isinstance(href, dict):
+            href = href.get("url")
+        if href and re.match(r"^https?://", href):
+            rel = ' rel="sponsored noopener"' if "nifty.ai" in href else ' rel="noopener"'
+            text = f'<a href="{html.escape(href, quote=True)}" target="_blank"{rel}>{text}</a>'
+        parts.append(text)
+    return "".join(parts)
+
+
+# ---------------------------------------------------------------------------
+# Draft Safety & Transformation
+# ---------------------------------------------------------------------------
+def find_unfilled_placeholders(text: str) -> list:
+    found = []
+    for pat in PLACEHOLDER_PATTERNS:
+        if re.search(pat, text or "", flags=re.IGNORECASE):
+            found.append(pat)
+    return found
+
+
+def replace_affiliate_placeholders(text: str, affiliate_url: str) -> str:
+    # Replace markdown form [NIFTY_AFFILIATE_LINK] with an HTML anchor or markdown link
+    safe_url = html.escape(affiliate_url, quote=True)
+    html_link = f'<a href="{safe_url}" target="_blank" rel="sponsored noopener">Nifty AI</a>'
+    return (text or "").replace("[NIFTY_AFFILIATE_LINK]", html_link)
+
+
+def blocks_to_article_html(blocks: list, affiliate_url: str) -> tuple:
+    """
+    Converts Notion blocks to clean semantic HTML, stripping internal draft
+    metadata callouts and extracting Meta Description / FAQs when present.
+    Returns (body_html, meta_description, faqs, plain_text_for_checks).
+    """
+    # Filter out the leading AI draft status callout
+    cleaned = []
+    for blk in blocks:
+        if blk.get("type") == "callout":
+            txt = rich_text_to_plain((blk.get("callout") or {}).get("rich_text", []))
+            if txt.startswith("AI draft generated"):
+                continue
+        cleaned.append(blk)
+
+    plain_all = "\n".join(
+        rich_text_to_plain((b.get(b.get("type", ""), {}) or {}).get("rich_text", []))
+        for b in cleaned
+        if b.get("type") not in ("divider",)
+    )
+
+    meta_description = ""
+    faqs = []
+    html_parts = []
+    open_list = None
+    skip_section = False
+    in_meta_section = False
+    in_faq_section = False
+    current_faq_q = None
+
+    def close_list():
+        nonlocal open_list
+        if open_list:
+            html_parts.append(f"</{open_list}>")
+            open_list = None
+
+    for blk in cleaned:
+        btype = blk.get("type", "")
+        payload = blk.get(btype) or {}
+        plain = rich_text_to_plain(payload.get("rich_text", [])).strip()
+        rich_html = replace_affiliate_placeholders(
+            rich_text_to_html(payload.get("rich_text", [])), affiliate_url
+        )
+
+        # Skip internal draft scaffolding headings
+        if btype in ("heading_1", "heading_2", "heading_3"):
+            close_list()
+            heading_l = plain.lower()
+            if "title options" in heading_l or "internal link suggestions" in heading_l:
+                skip_section = True
+                in_meta_section = False
+                in_faq_section = False
+                continue
+            if "meta description" in heading_l:
+                skip_section = False
+                in_meta_section = True
+                in_faq_section = False
+                continue
+            if "draft body" in heading_l:
+                skip_section = False
+                in_meta_section = False
+                in_faq_section = False
+                continue
+            if "frequently asked questions" in heading_l or heading_l == "faq":
+                skip_section = False
+                in_meta_section = False
+                in_faq_section = True
+                current_faq_q = None
+                continue
+
+            skip_section = False
+            in_meta_section = False
+            if in_faq_section and btype == "heading_3":
+                current_faq_q = plain
+                continue
+            in_faq_section = False
+
+            tag = "h2" if btype in ("heading_1", "heading_2") else "h3"
+            html_parts.append(f"<{tag}>{rich_html}</{tag}>")
+            continue
+
+        if skip_section:
+            continue
+
+        if in_meta_section:
+            if plain and not meta_description:
+                meta_description = plain[:155].strip()
+            continue
+
+        if in_faq_section:
+            if current_faq_q and plain:
+                faqs.append({"q": current_faq_q, "a": plain})
+                current_faq_q = None
+            continue
+
+        if btype == "bulleted_list_item":
+            if open_list != "ul":
+                close_list()
+                html_parts.append("<ul>")
+                open_list = "ul"
+            html_parts.append(f"<li>{rich_html}</li>")
+        elif btype == "numbered_list_item":
+            if open_list != "ol":
+                close_list()
+                html_parts.append("<ol>")
+                open_list = "ol"
+            html_parts.append(f"<li>{rich_html}</li>")
+        elif btype == "quote":
+            close_list()
+            html_parts.append(f"<blockquote><p>{rich_html}</p></blockquote>")
+        elif btype == "code":
+            close_list()
+            lang = html.escape(payload.get("language") or "text", quote=True)
+            code_txt = html.escape(plain)
+            html_parts.append(
+                f'<pre role="region" aria-label="Code snippet" tabindex="0"><code class="language-{lang}">{code_txt}</code></pre>'
+            )
+        elif btype == "divider":
+            close_list()
+            html_parts.append("<hr>")
+        elif btype == "paragraph" and plain:
+            close_list()
+            html_parts.append(f"<p>{rich_html}</p>")
+
+    close_list()
+
+    if faqs:
+        faq_items_html = []
+        for f in faqs:
+            q_esc = html.escape(f["q"])
+            a_esc = replace_affiliate_placeholders(html.escape(f["a"]), affiliate_url)
+            faq_items_html.append(
+                f'            <details class="faq-item" name="faq">\n'
+                f"              <summary>{q_esc}</summary>\n"
+                f"              <p>{a_esc}</p>\n"
+                f"            </details>"
+            )
+        html_parts.append(
+            '<section class="faq-section" aria-labelledby="faq-heading">\n'
+            '  <h2 id="faq-heading">Frequently Asked Questions</h2>\n'
+            '  <div class="faq-list">\n'
+            + "\n".join(faq_items_html)
+            + "\n  </div>\n</section>"
+        )
+
+    return "\n".join(html_parts), meta_description, faqs, plain_all
+
+
+def render_article_page(post: dict, body_html: str, faqs: list) -> str:
+    slug = post["slug"]
+    title = post["title"]
+    desc = post["description"]
+    pillar = post.get("pillar") or "PickList Direct"
+    badge_cls = PILLAR_BADGE_CLASSES.get(pillar, "pillar-picklist")
+    pub_date = post["publishedAt"]
+    upd_date = post.get("updatedAt") or pub_date
+    read_time = post.get("readTime") or "5 min read"
+    canonical = f"{SITE_ORIGIN}/blog/{slug}"
+
+    article_ld = {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": title,
+        "description": desc,
+        "image": f"{SITE_ORIGIN}/icons/screenshot-devices-1280x800.png",
+        "datePublished": pub_date,
+        "dateModified": upd_date,
+        "author": {"@type": "Organization", "name": "PickList", "url": SITE_ORIGIN},
+        "publisher": {
+            "@type": "Organization",
+            "name": "PickList",
+            "logo": {"@type": "ImageObject", "url": f"{SITE_ORIGIN}/icons/icon128.png"},
+        },
+        "mainEntityOfPage": {"@type": "WebPage", "@id": canonical},
+    }
+
+    breadcrumb_ld = {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{SITE_ORIGIN}/"},
+            {"@type": "ListItem", "position": 2, "name": "Blog", "item": f"{SITE_ORIGIN}/blog"},
+            {"@type": "ListItem", "position": 3, "name": title, "item": canonical},
+        ],
+    }
+
+    jsonld_blocks = [
+        f'<script type="application/ld+json">\n{json.dumps(article_ld, indent=2)}\n</script>',
+        f'<script type="application/ld+json">\n{json.dumps(breadcrumb_ld, indent=2)}\n</script>',
+    ]
+    if faqs:
+        faq_ld = {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {
+                    "@type": "Question",
+                    "name": f["q"],
+                    "acceptedAnswer": {"@type": "Answer", "text": f["a"]},
+                }
+                for f in faqs
+            ],
+        }
+        jsonld_blocks.append(
+            f'<script type="application/ld+json">\n{json.dumps(faq_ld, indent=2)}\n</script>'
+        )
+
+    title_esc = html.escape(title)
+    desc_esc = html.escape(desc, quote=True)
+    short_crumb = html.escape(title[:42] + ("…" if len(title) > 42 else ""))
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-KW7TB389"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){{dataLayer.push(arguments);}}
+    gtag('js', new Date());
+  </script>
+  <title>{title_esc} | PickList Blog</title>
+  <link rel="canonical" href="{canonical}">
+  <meta name="description" content="{desc_esc}">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="{canonical}">
+  <meta property="og:title" content="{title_esc}">
+  <meta property="og:description" content="{desc_esc}">
+  <meta property="og:image" content="{SITE_ORIGIN}/icons/screenshot-devices-1280x800.png">
+  <meta property="article:published_time" content="{pub_date}">
+  <meta property="article:modified_time" content="{upd_date}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{title_esc}">
+  <meta name="twitter:description" content="{desc_esc}">
+  <link rel="icon" type="image/png" href="../icons/icon48.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/blog/blog.css">
+  {chr(10).join(jsonld_blocks)}
+</head>
+<body>
+  <header class="navbar">
+    <div class="nav-container">
+      <a href="/" class="nav-logo">
+        <img src="../icons/icon48.png" alt="PickList" width="28" height="28">
+        <span>PickList</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/#video-demo" class="nav-link">Video Demo</a>
+        <a href="/#how-it-works" class="nav-link">Workflow</a>
+        <a href="/blog" class="nav-link" aria-current="page">Blog</a>
+        <a href="{CHROME_STORE_URL}" target="_blank" rel="noopener" class="btn-nav-primary">⚡ Add to Chrome</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-container">
+    <nav class="breadcrumb" aria-label="Breadcrumbs">
+      <ol>
+        <li><a href="/">Home</a></li>
+        <li><a href="/blog">Blog</a></li>
+        <li><a href="/blog/{slug}" aria-current="page">{short_crumb}</a></li>
+      </ol>
+    </nav>
+
+    <article>
+      <header class="article-header">
+        <span class="pillar-badge {badge_cls}">{html.escape(pillar)}</span>
+        <h1>{title_esc}</h1>
+        <div class="article-byline">
+          <span>By PickList Team</span>
+          <time datetime="{pub_date}">Published {format_long_date(pub_date)}</time>
+          <span>{html.escape(read_time)}</span>
+        </div>
+      </header>
+
+      <div class="article-prose">
+{body_html}
+
+        <section class="cta-card" aria-label="Try PickList">
+          <h2>Ready to pull your daily orders in one pass?</h2>
+          <p>PickList turns your unshipped Nifty AI orders into a SKU-sorted checklist inside Apple Reminders or Google Tasks—one-time $29.99 lifetime access, no monthly fee.</p>
+          <div class="cta-actions">
+            <a href="{SITE_ORIGIN}" class="btn-cta-primary">Explore PickList →</a>
+            <a href="{CHROME_STORE_URL}" target="_blank" rel="noopener" class="btn-cta-secondary">Add to Chrome ↗</a>
+          </div>
+        </section>
+      </div>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <p>PickList is an independent tool built for multi-channel resellers using Nifty AI. Not affiliated with or endorsed by Nifty, Apple Inc., or Google LLC.</p>
+    <div class="footer-links">
+      <a href="/">Home</a>
+      <a href="/blog">Blog</a>
+      <a href="/terms">Terms of Service</a>
+      <a href="/privacy">Privacy Policy</a>
+      <a href="{DEFAULT_NIFTY_AFFILIATE_URL}" target="_blank" rel="sponsored noopener" class="nifty-footer">Nifty Partner Deal (SOURCEDANDSOLD) ↗</a>
+      <a href="/onboarding">Setup Wizard →</a>
+    </div>
+  </footer>
+</body>
+</html>
+"""
+
+
+def load_posts_registry() -> list:
+    if not POSTS_JSON.is_file():
+        return []
+    return json.loads(POSTS_JSON.read_text(encoding="utf-8"))
+
+
+def save_posts_registry(posts: list) -> None:
+    posts_sorted = sorted(posts, key=lambda p: p.get("publishedAt", ""), reverse=True)
+    POSTS_JSON.write_text(json.dumps(posts_sorted, indent=2) + "\n", encoding="utf-8")
+
+
+def rebuild_blog_index(posts: list) -> None:
+    if not BLOG_INDEX_HTML.is_file():
+        raise NotionPublisherError(f"Missing {BLOG_INDEX_HTML}")
+    posts_sorted = sorted(posts, key=lambda p: p.get("publishedAt", ""), reverse=True)
+
+    cards = []
+    blog_posts_ld = []
+    for post in posts_sorted:
+        slug = post["slug"]
+        title = post["title"]
+        desc = post["description"]
+        pillar = post.get("pillar") or "PickList Direct"
+        badge_cls = PILLAR_BADGE_CLASSES.get(pillar, "pillar-picklist")
+        keyword = post.get("keyword") or ""
+        pub_date = post.get("publishedAt") or datetime.date.today().isoformat()
+        read_time = post.get("readTime") or "5 min read"
+        haystack = html.escape(f"{title} {keyword} {desc}".lower(), quote=True)
+
+        cards.append(
+            f'      <article class="post-card" data-pillar="{html.escape(pillar, quote=True)}" data-search="{haystack}">\n'
+            f'        <div class="card-meta-top">\n'
+            f'          <span class="pillar-badge {badge_cls}">{html.escape(pillar)}</span>\n'
+            f'          <span class="card-readtime">{html.escape(read_time)}</span>\n'
+            f'        </div>\n'
+            f'        <h2><a href="/blog/{html.escape(slug, quote=True)}" class="card-link">{html.escape(title)}</a></h2>\n'
+            f'        <p>{html.escape(desc)}</p>\n'
+            f'        <div class="card-footer">\n'
+            f'          <time datetime="{html.escape(pub_date, quote=True)}">{format_display_date(pub_date)}</time>\n'
+            f'          <span class="read-more-text">Read guide →</span>\n'
+            f'        </div>\n'
+            f'      </article>'
+        )
+
+        blog_posts_ld.append(
+            {
+                "@type": "BlogPosting",
+                "headline": title,
+                "url": f"{SITE_ORIGIN}/blog/{slug}",
+                "datePublished": pub_date,
+                "description": desc,
+            }
+        )
+
+    ld_obj = {
+        "@context": "https://schema.org",
+        "@type": "Blog",
+        "name": "PickList Blog",
+        "url": f"{SITE_ORIGIN}/blog",
+        "description": "Practical guides on SKU-sorted pick lists, multi-channel fulfillment, and Nifty AI workflows for resellers.",
+        "publisher": {"@type": "Organization", "name": "PickList", "url": SITE_ORIGIN},
+        "blogPost": blog_posts_ld,
+    }
+
+    content = BLOG_INDEX_HTML.read_text(encoding="utf-8")
+    cards_block = "<!-- POSTS_GRID_START -->\n" + "\n".join(cards) + "\n      <!-- POSTS_GRID_END -->"
+    content = re.sub(
+        r"<!-- POSTS_GRID_START -->.*?<!-- POSTS_GRID_END -->",
+        lambda _: cards_block,
+        content,
+        flags=re.DOTALL,
+    )
+    ld_block = (
+        "<!-- ITEMLIST_JSONLD_START -->\n  <script type=\"application/ld+json\">\n"
+        + json.dumps(ld_obj, indent=2, ensure_ascii=False)
+        + "\n  </script>\n  <!-- ITEMLIST_JSONLD_END -->"
+    )
+    content = re.sub(
+        r"<!-- ITEMLIST_JSONLD_START -->.*?<!-- ITEMLIST_JSONLD_END -->",
+        lambda _: ld_block,
+        content,
+        flags=re.DOTALL,
+    )
+    count_label = f"Showing {len(posts_sorted)} " + ("guide" if len(posts_sorted) == 1 else "guides")
+    content = re.sub(
+        r'(<p id="resultCount"[^>]*>).*?(</p>)',
+        lambda m: f"{m.group(1)}{count_label}{m.group(2)}",
+        content,
+        flags=re.DOTALL,
+    )
+    BLOG_INDEX_HTML.write_text(content, encoding="utf-8")
+
+
+def rebuild_sitemap(posts: list) -> None:
+    today = datetime.date.today().isoformat()
+    latest_blog = max((p.get("updatedAt") or p.get("publishedAt") or today for p in posts), default=today)
+
+    entries = [
+        (f"{SITE_ORIGIN}/", "2026-12-04", "1.0"),
+        (f"{SITE_ORIGIN}/blog", latest_blog, "0.8"),
+    ]
+    for p in sorted(posts, key=lambda x: x.get("publishedAt", ""), reverse=True):
+        entries.append((f"{SITE_ORIGIN}/blog/{p['slug']}", p.get("updatedAt") or p.get("publishedAt") or today, "0.8"))
+    entries.extend(
+        [
+            (f"{SITE_ORIGIN}/links", "2026-12-04", "0.7"),
+            (f"{SITE_ORIGIN}/privacy", "2026-12-04", "0.3"),
+            (f"{SITE_ORIGIN}/terms", "2026-12-04", "0.3"),
+        ]
+    )
+
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for loc, lastmod, priority in entries:
+        lines.extend(
+            [
+                "  <url>",
+                f"    <loc>{html.escape(loc)}</loc>",
+                f"    <lastmod>{lastmod}</lastmod>",
+                f"    <priority>{priority}</priority>",
+                "  </url>",
+            ]
+        )
+    lines.append("</urlset>")
+    SITEMAP_XML.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def rebuild_llms_txt(posts: list) -> None:
+    guide_lines = []
+    for p in sorted(posts, key=lambda x: x.get("publishedAt", ""), reverse=True):
+        guide_lines.append(f"- [{p['title']}]({SITE_ORIGIN}/blog/{p['slug']}): {p['description']}")
+
+    llms_content = f"""# PickList
+
+> PickList is a Manifest V3 Chrome extension for multi-channel resellers that retrieves unshipped sold orders from Nifty AI and generates SKU-sorted pick lists synced directly to Apple Reminders or Google Tasks. One-time $29.99 lifetime license (no monthly subscription).
+
+## Core Facts
+- **Website:** {SITE_ORIGIN}
+- **Chrome Web Store:** {CHROME_STORE_URL}
+- **Pricing:** $29.99 one-time early-bird lifetime license
+- **Supported Order Source:** Nifty AI (https://nifty.ai/?referral=SOURCEDANDSOLD — multi-channel cross-listing for eBay, Poshmark, Mercari, Depop, and Etsy)
+- **Checklist Destinations:** Apple Reminders (macOS 12+ and iPhone via iCloud) and Google Tasks (Windows, Android, ChromeOS, Mac, and iPhone)
+- **Sorting Modes:** Numeric SKUs, bin/rack locations (natural alphanumeric sort), mixed/[No SKU] fallback, marketplace grouping, or newest sold first
+
+## Key Pages
+- [Home & Product Overview]({SITE_ORIGIN}/): How PickList automates daily multi-channel pull lists.
+- [Blog & Operations Guides]({SITE_ORIGIN}/blog): Practical fulfillment guides, SKU system setups, and Nifty AI workflows.
+- [Links Hub]({SITE_ORIGIN}/links): Quick links for resellers.
+- [Privacy Policy]({SITE_ORIGIN}/privacy)
+- [Terms of Service]({SITE_ORIGIN}/terms)
+
+## Published Guides
+{chr(10).join(guide_lines)}
+"""
+    LLMS_TXT.write_text(llms_content, encoding="utf-8")
+
+
+def main(argv=None) -> int:
+    load_dotenv()
+    parser = argparse.ArgumentParser(
+        description="Publish Notion 'Published' posts to static HTML under blog/ and update sitemap.xml + llms.txt."
+    )
+    parser.add_argument("--title", default=None, help="Publish a specific post matching this title substring.")
+    parser.add_argument("--page-id", default=None, help="Publish a specific Notion page ID.")
+    parser.add_argument("--rebuild-index", action="store_true", help="Rebuild blog/index.html, sitemap.xml, and llms.txt from blog/posts.json only.")
+    parser.add_argument("--allow-placeholders", action="store_true", help="Bypass safety check for unfilled bracket placeholders.")
+    args = parser.parse_args(argv)
+
+    posts = load_posts_registry()
+    if args.rebuild_index:
+        rebuild_blog_index(posts)
+        rebuild_sitemap(posts)
+        rebuild_llms_txt(posts)
+        print(f"Rebuilt blog/index.html, sitemap.xml, and llms.txt ({len(posts)} post(s)).")
+        return 0
+
+    token = os.environ.get("NOTION_TOKEN", "").strip()
+    if not token:
+        print("Error: NOTION_TOKEN is missing. Add it to .env first.", file=sys.stderr)
+        return 1
+
+    affiliate_url = os.environ.get("NIFTY_AFFILIATE_URL", DEFAULT_NIFTY_AFFILIATE_URL).strip()
+    pipeline_db_id = os.environ.get("NOTION_PIPELINE_DB_ID", DEFAULT_PIPELINE_DB_ID).strip()
+
+    if args.page_id:
+        pages = [notion_request(token, "GET", f"/pages/{args.page_id.strip()}")]
+    else:
+        filter_obj = {"property": "Status", "select": {"equals": "Published"}}
+        pages = query_database(token, pipeline_db_id, filter_obj=filter_obj)
+        if args.title:
+            needle = args.title.strip().lower()
+            pages = [
+                p
+                for p in pages
+                if needle in rich_text_to_plain((p.get("properties", {}).get("Title") or {}).get("title", [])).lower()
+            ]
+
+    if not pages:
+        print("No matching 'Published' Notion posts found.")
+        return 0
+
+    existing_by_slug = {p["slug"]: p for p in posts}
+    published_count = 0
+    today = datetime.date.today().isoformat()
+
+    for page in pages:
+        props = page.get("properties", {})
+        title = rich_text_to_plain((props.get("Title") or {}).get("title", [])).strip()
+        pillar = ((props.get("Pillar") or {}).get("select") or {}).get("name") or "PickList Direct"
+        keyword = rich_text_to_plain((props.get("Target Keyword") or {}).get("rich_text", [])).strip()
+        pub_date = ((props.get("Draft Date") or {}).get("date") or {}).get("start") or today
+        slug = slugify(title)
+
+        blocks = get_block_children(token, page["id"])
+        body_html, meta_desc, faqs, plain_text = blocks_to_article_html(blocks, affiliate_url)
+
+        unfilled = find_unfilled_placeholders(plain_text)
+        if unfilled and not args.allow_placeholders:
+            print(
+                f"[skip] '{title}' still contains unfilled placeholder(s): {', '.join(unfilled)}. "
+                "Replace them in Notion (or pass --allow-placeholders).",
+                file=sys.stderr,
+            )
+            continue
+
+        if not meta_desc:
+            first_para = re.sub(r"<[^>]+>", "", body_html)
+            meta_desc = " ".join(first_para.split())[:152].rstrip() + "..."
+
+        post_entry = {
+            "slug": slug,
+            "title": title,
+            "description": meta_desc,
+            "pillar": pillar,
+            "keyword": keyword,
+            "publishedAt": pub_date,
+            "updatedAt": today,
+            "readTime": estimate_read_time(plain_text),
+            "notionUrl": page.get("url", ""),
+        }
+
+        page_html = render_article_page(post_entry, body_html, faqs)
+        out_file = BLOG_DIR / f"{slug}.html"
+        BLOG_DIR.mkdir(parents=True, exist_ok=True)
+        out_file.write_text(page_html, encoding="utf-8")
+
+        existing_by_slug[slug] = post_entry
+        live_url = f"{SITE_ORIGIN}/blog/{slug}"
+        notion_request(
+            token,
+            "PATCH",
+            f"/pages/{page['id']}",
+            {"properties": {"Publish URL": {"url": live_url}}},
+        )
+        print(f"[published] {out_file.relative_to(REPO_ROOT)} -> {live_url}")
+        published_count += 1
+
+    all_posts = list(existing_by_slug.values())
+    save_posts_registry(all_posts)
+    rebuild_blog_index(all_posts)
+    rebuild_sitemap(all_posts)
+    rebuild_llms_txt(all_posts)
+    print(f"Done: {published_count} published, total registry size={len(all_posts)}.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

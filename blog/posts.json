@@ -1,0 +1,19 @@
+[
+  {
+    "slug": "sku-sorted-pick-lists-for-multi-channel-resellers",
+    "title": "How SKU-Sorted Pick Lists Speed Up Multi-Channel Order Fulfillment",
+    "description": "Learn why pulling eBay, Poshmark, Mercari, and Depop orders by SKU beats marketplace hopping—and how to build a daily automated pick list.",
+    "pillar": "PickList Direct",
+    "keyword": "multi-channel order pick list",
+    "publishedAt": "2026-12-23",
+    "updatedAt": "2026-12-23",
+    "readTime": "5 min read",
+    "tldr": [
+      "Pulling orders marketplace-by-marketplace sends you back to the same racks, bins, and storage units multiple times a day.",
+      "Sorting all unshipped orders into one multi-channel order pick list organized by SKU or bin turns multiple trips into a single pass.",
+      "Centralizing sold orders inside Nifty AI gives PickList one clean feed to push into Apple Reminders or Google Tasks.",
+      "PickList works with numeric SKUs, bin/rack labels, and un-SKU'd items—sorted automatically for $29.99 one-time."
+    ],
+    "notionUrl": "https://app.notion.com/p/43f98c09db3d80018758ee2035f07897"
+  }
+]

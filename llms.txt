@@ -1,0 +1,21 @@
+# PickList
+
+> PickList is a Manifest V3 Chrome extension for multi-channel resellers that retrieves unshipped sold orders from Nifty AI and generates SKU-sorted pick lists synced directly to Apple Reminders or Google Tasks. One-time $29.99 lifetime license (no monthly subscription).
+
+## Core Facts
+- **Website:** https://www.getpicklist.com
+- **Chrome Web Store:** https://chromewebstore.google.com/detail/picklist-daily-order-pull/jlhnaekhelojnpfiigjjmjhdchjkfndi
+- **Pricing:** $29.99 one-time early-bird lifetime license
+- **Supported Order Source:** Nifty AI (https://nifty.ai/?referral=SOURCEDANDSOLD — multi-channel cross-listing for eBay, Poshmark, Mercari, Depop, and Etsy)
+- **Checklist Destinations:** Apple Reminders (macOS 12+ and iPhone via iCloud) and Google Tasks (Windows, Android, ChromeOS, Mac, and iPhone)
+- **Sorting Modes:** Numeric SKUs, bin/rack locations (natural alphanumeric sort), mixed/[No SKU] fallback, marketplace grouping, or newest sold first
+
+## Key Pages
+- [Home & Product Overview](https://www.getpicklist.com/): How PickList automates daily multi-channel pull lists.
+- [Blog & Operations Guides](https://www.getpicklist.com/blog): Practical fulfillment guides, SKU system setups, and Nifty AI workflows.
+- [Links Hub](https://www.getpicklist.com/links): Quick links for resellers.
+- [Privacy Policy](https://www.getpicklist.com/privacy)
+- [Terms of Service](https://www.getpicklist.com/terms)
+
+## Published Guides
+- [How SKU-Sorted Pick Lists Speed Up Multi-Channel Order Fulfillment](https://www.getpicklist.com/blog/sku-sorted-pick-lists-for-multi-channel-resellers): Learn why pulling eBay, Poshmark, Mercari, and Depop orders by SKU beats marketplace hopping—and how to build a daily automated pick list.
