@@ -61,6 +61,46 @@ PILLAR_LABEL_CLASSES = {
     "SEO Pain-Point": "category-label cat-tips",
 }
 
+PILLAR_COVER_THEMES = {
+    "PickList Direct": "cover-theme-picklist",
+    "Nifty Affiliate": "cover-theme-tools",
+    "SEO Pain-Point": "cover-theme-tips",
+}
+
+APPROVED_UI_MOCKUPS = {
+    "/src/images/iphone-mockup-reminders.png": ("phone", 300, 614),
+    "/src/images/iphone-mockup-tasks.png": ("phone", 300, 614),
+    "/src/images/ipad-mockup-reminders.png": ("tablet", 450, 587),
+    "/src/images/apple-reminders-macos-app.png": ("window", 891, 819),
+    "/src/images/google-tasks-desktop.png": ("window", 1024, 765),
+    "/src/images/nifty-dashboard-bg.png": ("window", 1024, 449),
+}
+
+EXCLUDED_COVER_PATTERNS = (
+    "screenshot-1-1280x800",
+    "screenshot-2-1280x800",
+    "screenshot-3-1280x800",
+    "screenshot-devices-1280x800",
+)
+
+COVER_PRESERVED_TOKENS = {
+    "sku": "SKU",
+    "skus": "SKUs",
+    "ai": "AI",
+    "wms": "WMS",
+    "ebay": "eBay",
+    "picklist": "PickList",
+    "nifty": "Nifty",
+    "iphone": "iPhone",
+    "ipad": "iPad",
+    "mac": "Mac",
+    "macos": "macOS",
+    "poshmark": "Poshmark",
+    "depop": "Depop",
+    "mercari": "Mercari",
+    "etsy": "Etsy",
+}
+
 DEFAULT_CARD_IMAGE = "/icons/screenshot-1-1280x800.png"
 
 
@@ -830,6 +870,215 @@ def _post_image_path(post: dict) -> str:
     return img
 
 
+def _is_excluded_cover(path: str) -> bool:
+    low = (path or "").lower()
+    return any(pat in low for pat in EXCLUDED_COVER_PATTERNS)
+
+
+def _format_cover_word(word: str) -> str:
+    low = word.lower()
+    if low in COVER_PRESERVED_TOKENS:
+        return COVER_PRESERVED_TOKENS[low]
+    if "-" in word:
+        parts = word.split("-")
+        return "-".join(
+            COVER_PRESERVED_TOKENS.get(p.lower(), p[:1].upper() + p[1:] if p else p)
+            for p in parts
+        )
+    if word.isupper() and len(word) <= 4:
+        return word
+    return word[:1].upper() + word[1:] if word else word
+
+
+def derive_cover_title(title: str, keyword: str = "") -> str:
+    kw = (keyword or "").strip()
+    if kw:
+        kw_words = kw.split()
+        if 2 <= len(kw_words) <= 5 and len(kw) <= 30:
+            return " ".join(_format_cover_word(w) for w in kw_words)
+
+    cleaned = (title or "").strip()
+    cleaned = re.split(r"[:—–]", cleaned, maxsplit=1)[0].strip()
+    cleaned = re.sub(r"^(?:how to|how i|why|the)\s+", "", cleaned, flags=re.IGNORECASE).strip()
+    words = [w for w in cleaned.split() if w]
+    chosen = []
+    for w in words[:4]:
+        candidate = " ".join(chosen + [_format_cover_word(w)])
+        if chosen and len(candidate) > 28:
+            break
+        chosen.append(_format_cover_word(w))
+    return " ".join(chosen) or "Reseller Guide"
+
+
+def pick_cover_spec(post: dict, body_html: str = "") -> dict:
+    title = post.get("title") or ""
+    keyword = post.get("keyword") or ""
+    text = f"{title} {keyword}".lower()
+
+    cover_title = (post.get("coverTitle") or "").strip() or derive_cover_title(title, keyword)
+    cover_mockup = (post.get("coverMockup") or "").strip()
+    cover_mockup_style = (post.get("coverMockupStyle") or "").strip()
+    cover_graphic = (post.get("coverGraphic") or "").strip()
+
+    if cover_mockup and _is_excluded_cover(cover_mockup):
+        cover_mockup = ""
+        cover_mockup_style = ""
+
+    if not cover_mockup and body_html:
+        for mockup_path, (style, _w, _h) in APPROVED_UI_MOCKUPS.items():
+            if mockup_path in body_html:
+                cover_mockup = mockup_path
+                cover_mockup_style = style
+                break
+
+    if not cover_mockup and not cover_graphic:
+        if "google tasks" in text:
+            cover_mockup = "/src/images/iphone-mockup-tasks.png"
+            cover_mockup_style = "phone"
+        elif "ipad" in text:
+            cover_mockup = "/src/images/ipad-mockup-reminders.png"
+            cover_mockup_style = "tablet"
+        elif any(k in text for k in ("apple reminders", "iphone", "picklist", "pick list", "pull list")):
+            cover_mockup = "/src/images/iphone-mockup-reminders.png"
+            cover_mockup_style = "phone"
+        elif "nifty" in text and any(
+            k in text for k in ("analytics", "dashboard", "worth it", "review", "migrating")
+        ):
+            cover_mockup = "/src/images/nifty-dashboard-bg.png"
+            cover_mockup_style = "window"
+
+    if cover_mockup and not cover_mockup_style:
+        meta = APPROVED_UI_MOCKUPS.get(cover_mockup)
+        cover_mockup_style = meta[0] if meta else "window"
+
+    if not cover_mockup and not cover_graphic:
+        if any(k in text for k in ("sku", "storage", "bin", "shelf", "rack")):
+            cover_graphic = "sku-tags"
+        elif any(
+            k in text
+            for k in ("nifty", "cross-list", "crosslist", "double-sale", "depop", "ebay", "poshmark")
+        ):
+            cover_graphic = "sync"
+        elif any(k in text for k in ("batch", "speed", "shipping", "single-order", "pass")):
+            cover_graphic = "speed-route"
+        else:
+            cover_graphic = "checklist"
+
+    spec = {"coverTitle": cover_title}
+    if cover_mockup:
+        spec["coverMockup"] = cover_mockup
+        spec["coverMockupStyle"] = cover_mockup_style
+    else:
+        spec["coverGraphic"] = cover_graphic or "checklist"
+    return spec
+
+
+def render_cover_svg(graphic_key: str) -> str:
+    if graphic_key == "sku-tags":
+        return (
+            '<svg class="cover-graphic" viewBox="0 0 220 180" fill="none" aria-hidden="true">'
+            '<rect x="26" y="34" width="132" height="114" rx="16" fill="#FFFFFF" stroke="#FDBA74" stroke-width="2"/>'
+            '<rect x="44" y="54" width="52" height="14" rx="7" fill="#FFEDD5"/>'
+            '<rect x="44" y="78" width="94" height="10" rx="5" fill="#F1F5F9"/>'
+            '<rect x="44" y="96" width="76" height="10" rx="5" fill="#F1F5F9"/>'
+            '<rect x="44" y="114" width="60" height="10" rx="5" fill="#FED7AA"/>'
+            '<g transform="rotate(8 148 92)">'
+            '<path d="M116 42h52l22 22v68a12 12 0 0 1-12 12h-62a12 12 0 0 1-12-12V54a12 12 0 0 1 12-12Z" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.5"/>'
+            '<circle cx="164" cy="64" r="6" fill="#FFFFFF" stroke="#EA580C" stroke-width="2.5"/>'
+            '<text x="148" y="101" text-anchor="middle" fill="#9A3412" font-family="Inter, sans-serif" font-size="18" font-weight="800">#A-14</text>'
+            '<rect x="122" y="112" width="52" height="8" rx="4" fill="#FDBA74"/>'
+            "</g>"
+            "</svg>"
+        )
+    if graphic_key == "sync":
+        return (
+            '<svg class="cover-graphic" viewBox="0 0 220 180" fill="none" aria-hidden="true">'
+            '<path d="M62 50L110 90M62 90H110M62 130L110 90M110 90H158" stroke="#10B981" stroke-width="2.5" stroke-dasharray="5 5" stroke-linecap="round"/>'
+            '<rect x="18" y="34" width="58" height="32" rx="10" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="2"/>'
+            '<rect x="30" y="46" width="34" height="8" rx="4" fill="#3B82F6"/>'
+            '<rect x="18" y="74" width="58" height="32" rx="10" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="2"/>'
+            '<rect x="30" y="86" width="34" height="8" rx="4" fill="#EC4899"/>'
+            '<rect x="18" y="114" width="58" height="32" rx="10" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="2"/>'
+            '<rect x="30" y="126" width="34" height="8" rx="4" fill="#F97316"/>'
+            '<circle cx="138" cy="90" r="36" fill="#FFFFFF" stroke="#059669" stroke-width="3"/>'
+            '<circle cx="138" cy="90" r="24" fill="#D1FAE5"/>'
+            '<path d="M126 90l8 8 16-18" stroke="#047857" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+            '<circle cx="182" cy="48" r="10" fill="#34D399" fill-opacity="0.35"/>'
+            '<circle cx="184" cy="134" r="7" fill="#059669" fill-opacity="0.25"/>'
+            "</svg>"
+        )
+    if graphic_key == "speed-route":
+        return (
+            '<svg class="cover-graphic" viewBox="0 0 220 180" fill="none" aria-hidden="true">'
+            '<path d="M36 124C64 124 66 56 100 56C134 56 132 118 166 118" stroke="#F97316" stroke-width="4" stroke-linecap="round" stroke-dasharray="7 7"/>'
+            '<circle cx="36" cy="124" r="18" fill="#FFFFFF" stroke="#EA580C" stroke-width="2.5"/>'
+            '<text x="36" y="129" text-anchor="middle" fill="#9A3412" font-family="Inter, sans-serif" font-size="12" font-weight="800">01</text>'
+            '<circle cx="100" cy="56" r="18" fill="#FFFFFF" stroke="#EA580C" stroke-width="2.5"/>'
+            '<text x="100" y="61" text-anchor="middle" fill="#9A3412" font-family="Inter, sans-serif" font-size="12" font-weight="800">02</text>'
+            '<circle cx="152" cy="118" r="18" fill="#FFFFFF" stroke="#EA580C" stroke-width="2.5"/>'
+            '<text x="152" y="123" text-anchor="middle" fill="#9A3412" font-family="Inter, sans-serif" font-size="12" font-weight="800">03</text>'
+            '<rect x="164" y="66" width="44" height="44" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.5"/>'
+            '<path d="M164 82h44M186 66v16" stroke="#EA580C" stroke-width="2.5"/>'
+            '<path d="M178 96l5 5 11-11" stroke="#EA580C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+            "</svg>"
+        )
+    return (
+        '<svg class="cover-graphic" viewBox="0 0 220 180" fill="none" aria-hidden="true">'
+        '<rect x="28" y="20" width="166" height="140" rx="18" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="2"/>'
+        '<rect x="48" y="38" width="66" height="10" rx="5" fill="#93C5FD"/>'
+        '<circle cx="56" cy="70" r="10" fill="#DBEAFE" stroke="#0071E3" stroke-width="2"/>'
+        '<path d="M51.5 70l3 3 6-6" stroke="#0071E3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<rect x="76" y="64" width="96" height="12" rx="6" fill="#E2E8F0"/>'
+        '<circle cx="56" cy="102" r="10" fill="#DBEAFE" stroke="#0071E3" stroke-width="2"/>'
+        '<path d="M51.5 102l3 3 6-6" stroke="#0071E3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<rect x="76" y="96" width="84" height="12" rx="6" fill="#E2E8F0"/>'
+        '<circle cx="56" cy="134" r="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="2"/>'
+        '<rect x="76" y="128" width="72" height="12" rx="6" fill="#F1F5F9"/>'
+        "</svg>"
+    )
+
+
+def render_card_cover(post: dict, is_featured: bool = False) -> str:
+    title = post.get("title") or "PickList Guide"
+    img_src = _post_image_path(post)
+    load_attr = 'fetchpriority="high"' if is_featured else 'loading="lazy"'
+
+    if post.get("coverMode") == "photo" and img_src and not _is_excluded_cover(img_src):
+        cls = "featured-media" if is_featured else "card-thumb"
+        return (
+            f'<img src="{html.escape(img_src, quote=True)}" '
+            f'alt="{html.escape(title, quote=True)}" '
+            f'class="{cls}" width="1280" height="800" {load_attr}>'
+        )
+
+    pillar = post.get("pillar") or "PickList Direct"
+    theme_cls = PILLAR_COVER_THEMES.get(pillar, "cover-theme-picklist")
+    spec = pick_cover_spec(post)
+    cover_title = html.escape(spec["coverTitle"])
+    mockup = spec.get("coverMockup") or ""
+
+    if mockup:
+        style = spec.get("coverMockupStyle") or "window"
+        _s, mw, mh = APPROVED_UI_MOCKUPS.get(mockup, (style, 800, 600))
+        visual_html = (
+            f'<img src="{html.escape(mockup, quote=True)}" alt="" '
+            f'class="cover-mockup cover-mockup-{html.escape(style, quote=True)}" '
+            f'width="{mw}" height="{mh}" {load_attr}>'
+        )
+    else:
+        visual_html = render_cover_svg(spec.get("coverGraphic") or "checklist")
+
+    return (
+        f'<div class="cover-canvas {theme_cls}" aria-hidden="true">\n'
+        f'          <div class="cover-copy">\n'
+        f'            <span class="cover-brand"><img src="/icons/icon48.png" alt="" width="20" height="20"><span>PickList</span></span>\n'
+        f'            <span class="cover-title">{cover_title}</span>\n'
+        f'          </div>\n'
+        f'          {visual_html}\n'
+        f'        </div>'
+    )
+
+
 def rebuild_blog_index(posts: list) -> None:
     if not BLOG_INDEX_HTML.is_file():
         raise NotionPublisherError(f"Missing {BLOG_INDEX_HTML}")
@@ -849,13 +1098,13 @@ def rebuild_blog_index(posts: list) -> None:
         keyword = post.get("keyword") or ""
         pub_date = post.get("publishedAt") or datetime.date.today().isoformat()
         read_time = post.get("readTime") or "5 min read"
-        img_src = _post_image_path(post)
         haystack = html.escape(f"{title} {public_label} {keyword} {desc}".lower(), quote=True)
 
         if idx == 0:
+            cover_html = render_card_cover(post, is_featured=True)
             featured_html = (
                 f'      <article class="featured-card" data-pillar="{html.escape(pillar, quote=True)}" data-search="{haystack}">\n'
-                f'        <img src="{html.escape(img_src, quote=True)}" alt="{html.escape(title, quote=True)}" class="featured-media" width="1280" height="800" fetchpriority="high">\n'
+                f'        {cover_html}\n'
                 f'        <div class="featured-body">\n'
                 f'          <div class="featured-meta-row">\n'
                 f'            <span class="featured-badge">Featured</span>\n'
@@ -875,9 +1124,10 @@ def rebuild_blog_index(posts: list) -> None:
                 f'      </article>'
             )
         else:
+            cover_html = render_card_cover(post, is_featured=False)
             cards.append(
                 f'      <article class="post-card" data-pillar="{html.escape(pillar, quote=True)}" data-search="{haystack}">\n'
-                f'        <img src="{html.escape(img_src, quote=True)}" alt="{html.escape(title, quote=True)}" class="card-thumb" width="1280" height="800" loading="lazy">\n'
+                f'        {cover_html}\n'
                 f'        <div class="card-content">\n'
                 f'          <div class="card-meta-top">\n'
                 f'            <span class="{label_cls}">{html.escape(public_label)}</span>\n'
@@ -1136,6 +1386,11 @@ def main(argv=None) -> int:
             "notionPageId": page_id,
             "notionEditedAt": final_edited_at,
         }
+        prev = existing_entry or {}
+        for override_key in ("coverTitle", "coverMockup", "coverMockupStyle", "coverGraphic", "coverMode"):
+            if prev.get(override_key):
+                post_entry[override_key] = prev[override_key]
+        post_entry.update(pick_cover_spec(post_entry, body_html))
 
         page_html = render_article_page(post_entry, body_html, faqs)
         BLOG_DIR.mkdir(parents=True, exist_ok=True)

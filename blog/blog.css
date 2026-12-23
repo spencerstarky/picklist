@@ -267,11 +267,185 @@ body {
 .featured-media {
   display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   border-radius: 0.875rem;
   border: 1px solid var(--border-subtle);
   background: #f1f5f9;
+}
+
+/* Hybrid Branded Editorial Cover Canvas (Option 1 + Option 3) */
+.cover-canvas {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(0.95rem, 4.2cqi, 1.5rem);
+  isolation: isolate;
+  user-select: none;
+}
+
+.cover-canvas::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.featured-card .cover-canvas {
+  border-radius: 0.875rem;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.post-card .cover-canvas {
+  border-radius: 0;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.cover-theme-picklist {
+  background: linear-gradient(135deg, #e8f3ff 0%, #dbeafe 55%, #eff6ff 100%);
+  color: #0f172a;
+}
+
+.cover-theme-picklist::before {
+  background: radial-gradient(circle at 82% 28%, rgba(0, 113, 227, 0.14), transparent 58%);
+}
+
+.cover-theme-tools {
+  background: linear-gradient(135deg, #e6f7f0 0%, #d1fae5 55%, #ecfdf5 100%);
+  color: #064e3b;
+}
+
+.cover-theme-tools::before {
+  background: radial-gradient(circle at 82% 28%, rgba(5, 150, 105, 0.16), transparent 58%);
+}
+
+.cover-theme-tips {
+  background: linear-gradient(135deg, #fff5eb 0%, #ffedd5 55%, #fff7ed 100%);
+  color: #1c1917;
+}
+
+.cover-theme-tips::before {
+  background: radial-gradient(circle at 82% 28%, rgba(234, 88, 12, 0.13), transparent 58%);
+}
+
+.cover-copy {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  max-width: 56%;
+}
+
+.cover-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: clamp(0.75rem, 0.55rem + 0.9cqi, 0.9rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  opacity: 0.88;
+}
+
+.cover-brand img {
+  width: clamp(18px, 4.5cqi, 22px);
+  height: clamp(18px, 4.5cqi, 22px);
+  border-radius: 5px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15);
+}
+
+.cover-title {
+  font-size: clamp(1.1rem, 0.55rem + 3.8cqi, 1.8rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.028em;
+  text-wrap: balance;
+}
+
+.cover-mockup {
+  position: absolute;
+  z-index: 1;
+  height: auto;
+  display: block;
+  transition: transform 0.25s ease;
+  pointer-events: none;
+}
+
+.cover-mockup-phone {
+  top: 8%;
+  right: 6%;
+  width: 38%;
+  filter: drop-shadow(0 14px 24px rgba(15, 23, 42, 0.18));
+}
+
+.cover-mockup-tablet {
+  top: 10%;
+  right: 4.5%;
+  width: 45%;
+  filter: drop-shadow(0 14px 24px rgba(15, 23, 42, 0.16));
+}
+
+.cover-mockup-window {
+  top: 14%;
+  right: -5%;
+  width: 52%;
+  border-radius: 0.625rem;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 14px 28px -4px rgba(15, 23, 42, 0.16);
+  background: #ffffff;
+}
+
+.featured-card:has(a.card-link:hover) .cover-mockup-phone,
+.post-card:has(a.card-link:hover) .cover-mockup-phone,
+.featured-card:has(a.card-link:hover) .cover-mockup-tablet,
+.post-card:has(a.card-link:hover) .cover-mockup-tablet {
+  transform: translateY(-4px);
+}
+
+.featured-card:has(a.card-link:hover) .cover-mockup-window,
+.post-card:has(a.card-link:hover) .cover-mockup-window {
+  transform: translate(-4px, -3px);
+}
+
+.cover-graphic {
+  position: absolute;
+  z-index: 1;
+  right: 5%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42%;
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.08));
+}
+
+@container (max-width: 280px) {
+  .cover-copy {
+    max-width: 58%;
+  }
+
+  .cover-mockup-phone {
+    right: 4%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover-mockup {
+    transition: none;
+  }
+
+  .featured-card:has(a.card-link:hover) .cover-mockup,
+  .post-card:has(a.card-link:hover) .cover-mockup {
+    transform: none;
+  }
 }
 
 .featured-body {
@@ -461,6 +635,7 @@ body {
 .card-thumb {
   display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
   border-bottom: 1px solid var(--border-subtle);

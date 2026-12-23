@@ -9,6 +9,9 @@
     "updatedAt": "2026-12-23",
     "readTime": "5 min read",
     "image": "/icons/screenshot-1-1280x800.png",
+    "coverTitle": "SKU-Sorted Pick Lists",
+    "coverMockup": "/src/images/iphone-mockup-reminders.png",
+    "coverMockupStyle": "phone",
     "tldr": [
       "Pulling orders marketplace-by-marketplace sends you back to the same racks, bins, and storage units multiple times a day.",
       "Sorting all unshipped orders into one multi-channel order pick list organized by SKU turns multiple trips into a single pass.",
