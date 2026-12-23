@@ -16,8 +16,25 @@
       "Pulling orders marketplace-by-marketplace sends you back to the same racks, bins, and storage units multiple times a day.",
       "Sorting all unshipped orders into one multi-channel order pick list organized by SKU turns multiple trips into a single pass.",
       "Centralizing sold orders inside Nifty AI gives PickList one clean feed to push into Apple Reminders or Google Tasks.",
-      "PickList works with numeric SKUs, bin/rack labels, and un-SKU'd items—sorted automatically for $29.99 one-time."
+      "PickList works with numeric SKUs, bin/rack labels, and un-SKU'd items\u2014sorted automatically for $29.99 one-time."
     ],
     "notionUrl": "https://app.notion.com/p/43f98c09db3d80018758ee2035f07897"
+  },
+  {
+    "slug": "how-i-pull-30-multi-channel-orders-in-minutes-using-sku-sorted-pick-list",
+    "title": "How I Pull 30+ Multi-Channel Orders in Minutes Using SKU-Sorted Pick Lists",
+    "description": "Stop app-hopping between platforms. Learn how to generate a multi-channel order pick list in minutes and pull items fast using SKU sorting.",
+    "pillar": "PickList Direct",
+    "keyword": "multi-channel order pick list",
+    "publishedAt": "2026-12-23",
+    "updatedAt": "2026-12-23",
+    "readTime": "3 min read",
+    "image": "/icons/screenshot-devices-1280x800.png",
+    "notionUrl": "https://app.notion.com/p/How-I-Pull-30-Multi-Channel-Orders-in-Minutes-Using-SKU-Sorted-Pick-Lists-43f98c09db3d8174a06bca28d2d37d53",
+    "notionPageId": "43f98c09-db3d-8174-a06b-ca28d2d37d53",
+    "notionEditedAt": "2026-12-23T16:15:00.000Z",
+    "coverTitle": "Multi-Channel Order Pick List",
+    "coverMockup": "/src/images/iphone-mockup-reminders.png",
+    "coverMockupStyle": "phone"
   }
 ]

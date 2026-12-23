@@ -20,3 +20,4 @@
 
 ## Published Guides
 - [How to Pull Multi-Channel Orders Faster With a SKU-Sorted Pick List](https://www.getpicklist.com/blog/sku-sorted-pick-lists-for-multi-channel-resellers): Stop jumping between eBay, Poshmark, Mercari, and Depop apps. Here's how to pull every order in one pass using a SKU-sorted checklist.
+- [How I Pull 30+ Multi-Channel Orders in Minutes Using SKU-Sorted Pick Lists](https://www.getpicklist.com/blog/how-i-pull-30-multi-channel-orders-in-minutes-using-sku-sorted-pick-list): Stop app-hopping between platforms. Learn how to generate a multi-channel order pick list in minutes and pull items fast using SKU sorting.
