@@ -49,11 +49,19 @@ PLACEHOLDER_PATTERNS = [
     r"\[HOT TAKE",
 ]
 
-PILLAR_BADGE_CLASSES = {
-    "PickList Direct": "pillar-picklist",
-    "Nifty Affiliate": "pillar-nifty",
-    "SEO Pain-Point": "pillar-seo",
+PILLAR_PUBLIC_LABELS = {
+    "PickList Direct": "PickList Guides",
+    "Nifty Affiliate": "Reseller Tools",
+    "SEO Pain-Point": "Reselling Tips",
 }
+
+PILLAR_LABEL_CLASSES = {
+    "PickList Direct": "category-label",
+    "Nifty Affiliate": "category-label cat-tools",
+    "SEO Pain-Point": "category-label cat-tips",
+}
+
+DEFAULT_CARD_IMAGE = "/icons/screenshot-1-1280x800.png"
 
 
 def load_dotenv(env_path: pathlib.Path = DEFAULT_ENV_PATH) -> None:
@@ -645,7 +653,8 @@ def render_article_page(post: dict, body_html: str, faqs: list) -> str:
     title = post["title"]
     desc = post["description"]
     pillar = post.get("pillar") or "PickList Direct"
-    badge_cls = PILLAR_BADGE_CLASSES.get(pillar, "pillar-picklist")
+    public_label = PILLAR_PUBLIC_LABELS.get(pillar, pillar)
+    label_cls = PILLAR_LABEL_CLASSES.get(pillar, "category-label")
     pub_date = post["publishedAt"]
     upd_date = post.get("updatedAt") or pub_date
     read_time = post.get("readTime") or "5 min read"
@@ -763,7 +772,7 @@ def render_article_page(post: dict, body_html: str, faqs: list) -> str:
 
     <article>
       <header class="article-header">
-        <span class="pillar-badge {badge_cls}">{html.escape(pillar)}</span>
+        <span class="{label_cls}">{html.escape(public_label)}</span>
         <h1>{title_esc}</h1>
         <div class="article-byline">
           <span>By PickList Team</span>
@@ -814,38 +823,76 @@ def save_posts_registry(posts: list) -> None:
     POSTS_JSON.write_text(json.dumps(posts_sorted, indent=2) + "\n", encoding="utf-8")
 
 
+def _post_image_path(post: dict) -> str:
+    img = (post.get("image") or DEFAULT_CARD_IMAGE).strip()
+    if img.startswith(SITE_ORIGIN):
+        return img[len(SITE_ORIGIN) :] or DEFAULT_CARD_IMAGE
+    return img
+
+
 def rebuild_blog_index(posts: list) -> None:
     if not BLOG_INDEX_HTML.is_file():
         raise NotionPublisherError(f"Missing {BLOG_INDEX_HTML}")
     posts_sorted = sorted(posts, key=lambda p: p.get("publishedAt", ""), reverse=True)
 
+    featured_html = ""
     cards = []
     blog_posts_ld = []
-    for post in posts_sorted:
+
+    for idx, post in enumerate(posts_sorted):
         slug = post["slug"]
         title = post["title"]
         desc = post["description"]
         pillar = post.get("pillar") or "PickList Direct"
-        badge_cls = PILLAR_BADGE_CLASSES.get(pillar, "pillar-picklist")
+        public_label = PILLAR_PUBLIC_LABELS.get(pillar, pillar)
+        label_cls = PILLAR_LABEL_CLASSES.get(pillar, "category-label")
         keyword = post.get("keyword") or ""
         pub_date = post.get("publishedAt") or datetime.date.today().isoformat()
         read_time = post.get("readTime") or "5 min read"
-        haystack = html.escape(f"{title} {keyword} {desc}".lower(), quote=True)
+        img_src = _post_image_path(post)
+        haystack = html.escape(f"{title} {public_label} {keyword} {desc}".lower(), quote=True)
 
-        cards.append(
-            f'      <article class="post-card" data-pillar="{html.escape(pillar, quote=True)}" data-search="{haystack}">\n'
-            f'        <div class="card-meta-top">\n'
-            f'          <span class="pillar-badge {badge_cls}">{html.escape(pillar)}</span>\n'
-            f'          <span class="card-readtime">{html.escape(read_time)}</span>\n'
-            f'        </div>\n'
-            f'        <h2><a href="/blog/{html.escape(slug, quote=True)}" class="card-link">{html.escape(title)}</a></h2>\n'
-            f'        <p>{html.escape(desc)}</p>\n'
-            f'        <div class="card-footer">\n'
-            f'          <time datetime="{html.escape(pub_date, quote=True)}">{format_display_date(pub_date)}</time>\n'
-            f'          <span class="read-more-text">Read guide →</span>\n'
-            f'        </div>\n'
-            f'      </article>'
-        )
+        if idx == 0:
+            featured_html = (
+                f'      <article class="featured-card" data-pillar="{html.escape(pillar, quote=True)}" data-search="{haystack}">\n'
+                f'        <img src="{html.escape(img_src, quote=True)}" alt="{html.escape(title, quote=True)}" class="featured-media" width="1280" height="800" fetchpriority="high">\n'
+                f'        <div class="featured-body">\n'
+                f'          <div class="featured-meta-row">\n'
+                f'            <span class="featured-badge">Featured</span>\n'
+                f'            <span class="{label_cls}">{html.escape(public_label)}</span>\n'
+                f'          </div>\n'
+                f'          <h2><a href="/blog/{html.escape(slug, quote=True)}" class="card-link">{html.escape(title)}</a></h2>\n'
+                f'          <p>{html.escape(desc)}</p>\n'
+                f'          <div class="featured-byline">\n'
+                f'            <strong>PickList Team</strong>\n'
+                f'            <span aria-hidden="true">·</span>\n'
+                f'            <time datetime="{html.escape(pub_date, quote=True)}">{format_display_date(pub_date)}</time>\n'
+                f'            <span aria-hidden="true">·</span>\n'
+                f'            <span>{html.escape(read_time)}</span>\n'
+                f'          </div>\n'
+                f'          <span class="read-more-text">Read the guide →</span>\n'
+                f'        </div>\n'
+                f'      </article>'
+            )
+        else:
+            cards.append(
+                f'      <article class="post-card" data-pillar="{html.escape(pillar, quote=True)}" data-search="{haystack}">\n'
+                f'        <img src="{html.escape(img_src, quote=True)}" alt="{html.escape(title, quote=True)}" class="card-thumb" width="1280" height="800" loading="lazy">\n'
+                f'        <div class="card-content">\n'
+                f'          <div class="card-meta-top">\n'
+                f'            <span class="{label_cls}">{html.escape(public_label)}</span>\n'
+                f'            <span aria-hidden="true">·</span>\n'
+                f'            <span class="card-readtime">{html.escape(read_time)}</span>\n'
+                f'          </div>\n'
+                f'          <h2><a href="/blog/{html.escape(slug, quote=True)}" class="card-link">{html.escape(title)}</a></h2>\n'
+                f'          <p>{html.escape(desc)}</p>\n'
+                f'          <div class="card-footer">\n'
+                f'            <strong>PickList Team</strong>\n'
+                f'            <time datetime="{html.escape(pub_date, quote=True)}">{format_display_date(pub_date)}</time>\n'
+                f'          </div>\n'
+                f'        </div>\n'
+                f'      </article>'
+            )
 
         blog_posts_ld.append(
             {
@@ -862,13 +909,21 @@ def rebuild_blog_index(posts: list) -> None:
         "@type": "Blog",
         "name": "PickList Blog",
         "url": f"{SITE_ORIGIN}/blog",
-        "description": "Practical guides on SKU-sorted pick lists, multi-channel fulfillment, and Nifty AI workflows for resellers.",
+        "description": "How-tos, tool reviews, and daily shipping tips for eBay, Poshmark, Mercari, and Depop sellers.",
         "publisher": {"@type": "Organization", "name": "PickList", "url": SITE_ORIGIN},
         "blogPost": blog_posts_ld,
     }
 
     content = BLOG_INDEX_HTML.read_text(encoding="utf-8")
-    cards_block = "<!-- POSTS_GRID_START -->\n" + "\n".join(cards) + "\n      <!-- POSTS_GRID_END -->"
+    featured_block = "<!-- FEATURED_POST_START -->\n" + featured_html + "\n      <!-- FEATURED_POST_END -->"
+    content = re.sub(
+        r"<!-- FEATURED_POST_START -->.*?<!-- FEATURED_POST_END -->",
+        lambda _: featured_block,
+        content,
+        flags=re.DOTALL,
+    )
+    cards_inner = ("\n" + "\n".join(cards) + "\n      ") if cards else "\n      "
+    cards_block = f"<!-- POSTS_GRID_START -->{cards_inner}<!-- POSTS_GRID_END -->"
     content = re.sub(
         r"<!-- POSTS_GRID_START -->.*?<!-- POSTS_GRID_END -->",
         lambda _: cards_block,
@@ -883,13 +938,6 @@ def rebuild_blog_index(posts: list) -> None:
     content = re.sub(
         r"<!-- ITEMLIST_JSONLD_START -->.*?<!-- ITEMLIST_JSONLD_END -->",
         lambda _: ld_block,
-        content,
-        flags=re.DOTALL,
-    )
-    count_label = f"Showing {len(posts_sorted)} " + ("guide" if len(posts_sorted) == 1 else "guides")
-    content = re.sub(
-        r'(<p id="resultCount"[^>]*>).*?(</p>)',
-        lambda m: f"{m.group(1)}{count_label}{m.group(2)}",
         content,
         flags=re.DOTALL,
     )
@@ -1071,6 +1119,9 @@ def main(argv=None) -> int:
             )
             final_edited_at = updated_page.get("last_edited_time") or page_edited_at
 
+        first_img_url = extract_first_image_url(body_html)
+        card_image = first_img_url[len(SITE_ORIGIN) :] if first_img_url.startswith(SITE_ORIGIN) else first_img_url
+
         post_entry = {
             "slug": slug,
             "title": title,
@@ -1080,6 +1131,7 @@ def main(argv=None) -> int:
             "publishedAt": (existing_entry or {}).get("publishedAt") or pub_date,
             "updatedAt": today,
             "readTime": estimate_read_time(plain_text),
+            "image": card_image or DEFAULT_CARD_IMAGE,
             "notionUrl": page.get("url", ""),
             "notionPageId": page_id,
             "notionEditedAt": final_edited_at,
