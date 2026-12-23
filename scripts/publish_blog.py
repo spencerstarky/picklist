@@ -39,6 +39,7 @@ SITE_ORIGIN = "https://www.getpicklist.com"
 CHROME_STORE_URL = "https://chromewebstore.google.com/detail/picklist-daily-order-pull/jlhnaekhelojnpfiigjjmjhdchjkfndi"
 DEFAULT_NIFTY_AFFILIATE_URL = "https://nifty.ai/?referral=SOURCEDANDSOLD"
 DEFAULT_PIPELINE_DB_ID = "43f98c09-db3d-81ff-82da-d1b4b3f69ce3"
+DEFAULT_MEDIA_DB_ID = "43f98c09-db3d-812a-bfea-c6b3393d8f4a"
 NOTION_API_BASE = "https://api.notion.com/v1"
 NOTION_VERSION = "2022-06-28"
 
@@ -298,6 +299,107 @@ def download_notion_image(image_url: str, slug: str, idx: int) -> str:
     return f"/blog/images/{filename}"
 
 
+def load_media_library(token: str, media_db_id: str) -> dict:
+    """Returns active Notion Media & Screenshot Library entries keyed by lowercase Name."""
+    try:
+        rows = query_database(
+            token,
+            media_db_id,
+            filter_obj={"property": "Active", "checkbox": {"equals": True}},
+        )
+    except NotionPublisherError as exc:
+        print(f"[warn] Could not load Media & Screenshot Library ({exc}).", file=sys.stderr)
+        return {}
+
+    library = {}
+    for row in rows:
+        props = row.get("properties", {})
+        name = rich_text_to_plain((props.get("Name") or {}).get("title", [])).strip()
+        if not name:
+            continue
+        description = rich_text_to_plain(
+            (props.get("Description / Alt Text") or {}).get("rich_text", [])
+        ).strip()
+        files = (props.get("Image") or {}).get("files") or []
+        public_url = (props.get("Public URL") or {}).get("url") or ""
+        library[name.lower()] = {
+            "name": name,
+            "page_id": row["id"],
+            "description": description,
+            "files": files,
+            "public_url": public_url,
+        }
+    return library
+
+
+def _url_to_site_path_or_download(raw_url: str, slug: str, idx: int, download_images: bool) -> str:
+    """Uses site-relative path for getpicklist.com assets; downloads everything else to blog/images/."""
+    site_match = re.match(r"^https?://(?:www\.)?getpicklist\.com(/[^?#]*)$", raw_url or "", flags=re.IGNORECASE)
+    if site_match:
+        return site_match.group(1)
+    if download_images and raw_url:
+        return download_notion_image(raw_url, slug, idx)
+    return raw_url
+
+
+def resolve_media_image(
+    entry: dict,
+    notion_token: str,
+    slug: str,
+    idx: int,
+    download_images: bool = True,
+) -> str:
+    """Resolves a Notion Media Library entry to a reliable live image src."""
+    # Priority 1: Uploaded / attached file in the Image property
+    for fobj in entry.get("files") or []:
+        ftype = fobj.get("type", "")
+        if ftype == "file":
+            url = (fobj.get("file") or {}).get("url", "")
+            if url:
+                return download_notion_image(url, slug, idx) if download_images else url
+        elif ftype == "external":
+            url = (fobj.get("external") or {}).get("url", "")
+            if url:
+                return _url_to_site_path_or_download(url, slug, idx, download_images)
+
+    # Priority 2: Public URL property
+    pub_url = (entry.get("public_url") or "").strip()
+    if pub_url:
+        return _url_to_site_path_or_download(pub_url, slug, idx, download_images)
+
+    # Priority 3: First image block inside the row's Notion page body
+    if notion_token and entry.get("page_id"):
+        try:
+            child_blocks = get_block_children(notion_token, entry["page_id"])
+            for cb in child_blocks:
+                if cb.get("type") == "image":
+                    img = cb.get("image") or {}
+                    itype = img.get("type", "")
+                    if itype == "file":
+                        url = (img.get("file") or {}).get("url", "")
+                        if url:
+                            return download_notion_image(url, slug, idx) if download_images else url
+                    elif itype == "external":
+                        url = (img.get("external") or {}).get("url", "")
+                        if url:
+                            return _url_to_site_path_or_download(url, slug, idx, download_images)
+        except Exception as exc:
+            print(f"[warn] Could not read media row page {entry['name']}: {exc}", file=sys.stderr)
+    return ""
+
+
+def extract_first_image_url(body_html: str) -> str:
+    match = re.search(r'<img[^>]+src="([^"]+)"', body_html or "", flags=re.IGNORECASE)
+    if not match:
+        return f"{SITE_ORIGIN}/icons/screenshot-devices-1280x800.png"
+    src = html.unescape(match.group(1)).strip()
+    if src.startswith("http://") or src.startswith("https://"):
+        return src
+    if src.startswith("/"):
+        return f"{SITE_ORIGIN}{src}"
+    return f"{SITE_ORIGIN}/blog/{src}"
+
+
 def should_skip_post(
     existing_entry: dict,
     page_edited_at: str,
@@ -320,6 +422,8 @@ def blocks_to_article_html(
     affiliate_url: str,
     slug: str = "post",
     download_images: bool = True,
+    media_library: dict = None,
+    notion_token: str = "",
 ) -> tuple:
     """
     Converts Notion blocks to clean semantic HTML, stripping internal draft
@@ -465,6 +569,29 @@ def blocks_to_article_html(
             html_parts.append("<hr>")
         elif btype == "paragraph" and plain:
             close_list()
+            img_tag_match = re.match(r"^\[IMAGE:\s*([^\]]+)\]$", plain, flags=re.IGNORECASE)
+            if img_tag_match:
+                req_name = img_tag_match.group(1).strip()
+                entry = (media_library or {}).get(req_name.lower())
+                if not entry:
+                    print(f"[warn] Unknown media library tag [IMAGE: {req_name}] — omitted.", file=sys.stderr)
+                    continue
+                image_idx += 1
+                try:
+                    src = resolve_media_image(entry, notion_token, slug, image_idx, download_images=download_images)
+                except Exception as exc:
+                    print(f"[warn] Could not resolve [IMAGE: {req_name}]: {exc}", file=sys.stderr)
+                    src = ""
+                if not src:
+                    print(f"[warn] No image URL found for [IMAGE: {req_name}] — omitted.", file=sys.stderr)
+                    continue
+                desc = entry.get("description") or req_name.replace("-", " ")
+                alt_esc = html.escape(desc, quote=True)
+                cap_esc = html.escape(desc)
+                html_parts.append(
+                    f'<figure class="article-figure"><img src="{html.escape(src, quote=True)}" alt="{alt_esc}" loading="lazy"><figcaption>{cap_esc}</figcaption></figure>'
+                )
+                continue
             html_parts.append(f"<p>{rich_html}</p>")
 
     close_list()
@@ -523,13 +650,14 @@ def render_article_page(post: dict, body_html: str, faqs: list) -> str:
     upd_date = post.get("updatedAt") or pub_date
     read_time = post.get("readTime") or "5 min read"
     canonical = f"{SITE_ORIGIN}/blog/{slug}"
+    og_image_url = extract_first_image_url(body_html)
 
     article_ld = {
         "@context": "https://schema.org",
         "@type": "Article",
         "headline": title,
         "description": desc,
-        "image": f"{SITE_ORIGIN}/icons/screenshot-devices-1280x800.png",
+        "image": og_image_url,
         "datePublished": pub_date,
         "dateModified": upd_date,
         "author": {"@type": "Organization", "name": "PickList", "url": SITE_ORIGIN},
@@ -595,7 +723,7 @@ def render_article_page(post: dict, body_html: str, faqs: list) -> str:
   <meta property="og:url" content="{canonical}">
   <meta property="og:title" content="{title_esc}">
   <meta property="og:description" content="{desc_esc}">
-  <meta property="og:image" content="{SITE_ORIGIN}/icons/screenshot-devices-1280x800.png">
+  <meta property="og:image" content="{html.escape(og_image_url, quote=True)}">
   <meta property="article:published_time" content="{pub_date}">
   <meta property="article:modified_time" content="{upd_date}">
   <meta name="twitter:card" content="summary_large_image">
@@ -858,6 +986,8 @@ def main(argv=None) -> int:
 
     affiliate_url = os.environ.get("NIFTY_AFFILIATE_URL", DEFAULT_NIFTY_AFFILIATE_URL).strip()
     pipeline_db_id = os.environ.get("NOTION_PIPELINE_DB_ID", DEFAULT_PIPELINE_DB_ID).strip()
+    media_db_id = os.environ.get("NOTION_MEDIA_DB_ID", DEFAULT_MEDIA_DB_ID).strip()
+    media_library = load_media_library(token, media_db_id)
 
     if args.page_id:
         pages = [notion_request(token, "GET", f"/pages/{args.page_id.strip()}")]
@@ -910,7 +1040,12 @@ def main(argv=None) -> int:
 
         blocks = get_block_children(token, page_id)
         body_html, meta_desc, faqs, plain_text = blocks_to_article_html(
-            blocks, affiliate_url, slug=slug, download_images=True
+            blocks,
+            affiliate_url,
+            slug=slug,
+            download_images=True,
+            media_library=media_library,
+            notion_token=token,
         )
 
         unfilled = find_unfilled_placeholders(plain_text)

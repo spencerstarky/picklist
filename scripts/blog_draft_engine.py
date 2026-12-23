@@ -35,6 +35,7 @@ DEFAULT_DRAFTS_DIR = REPO_ROOT / "drafts"
 DEFAULT_PIPELINE_DB_ID = "43f98c09-db3d-81ff-82da-d1b4b3f69ce3"
 DEFAULT_KB_DB_ID = "43f98c09-db3d-813a-909e-f97bb85bcb18"
 DEFAULT_ANECDOTE_DB_ID = "43f98c09-db3d-8114-85a9-ec895c8026d6"
+DEFAULT_MEDIA_DB_ID = "43f98c09-db3d-812a-bfea-c6b3393d8f4a"
 DEFAULT_PROMPT_PAGE_ID = "43f98c09-db3d-81e2-a63f-f8392cf632f3"
 
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
@@ -323,6 +324,32 @@ def load_unused_anecdotes(notion: NotionClient, anecdote_db_id: str) -> list:
     return anecdotes
 
 
+def load_media_library(notion: NotionClient, media_db_id: str) -> list:
+    try:
+        rows = notion.query_database(
+            media_db_id,
+            filter_obj={"property": "Active", "checkbox": {"equals": True}},
+        )
+        assets = []
+        for row in rows:
+            props = row.get("properties", {})
+            name = extract_plain_text(props.get("Name", {}).get("title", [])).strip()
+            description = extract_plain_text(
+                props.get("Description / Alt Text", {}).get("rich_text", [])
+            ).strip()
+            tags = [
+                t.get("name", "")
+                for t in (props.get("Tags", {}).get("multi_select") or [])
+                if t and t.get("name")
+            ]
+            if name:
+                assets.append({"name": name, "description": description, "tags": tags})
+        return assets
+    except NotionAPIError as exc:
+        print(f"[warn] Could not load Media & Screenshot Library ({exc}).", file=sys.stderr)
+        return []
+
+
 def load_pending_ideas(
     notion: NotionClient,
     pipeline_db_id: str,
@@ -374,7 +401,7 @@ class GeminiAPIError(RuntimeError):
     pass
 
 
-def build_user_prompt(idea: dict, kb_docs: list, anecdotes: list) -> str:
+def build_user_prompt(idea: dict, kb_docs: list, anecdotes: list, media_assets: list = None) -> str:
     kb_section = []
     for doc in kb_docs:
         kb_section.append(f"#### {doc['name']}\n{doc['content'] or '(empty)'}")
@@ -388,6 +415,15 @@ def build_user_prompt(idea: dict, kb_docs: list, anecdotes: list) -> str:
         anec_text = "\n".join(anec_lines)
     else:
         anec_text = "(No unused anecdotes queued.)"
+
+    if media_assets:
+        media_lines = []
+        for m in media_assets:
+            tag_str = f" (Tags: {', '.join(m['tags'])})" if m.get("tags") else ""
+            media_lines.append(f"- [IMAGE: {m['name']}] — {m.get('description') or 'Product visual'}{tag_str}")
+        media_text = "\n".join(media_lines)
+    else:
+        media_text = "(No active media assets found.)"
 
     return f"""Write a complete 70%-ready blog post draft in Markdown for this assignment.
 
@@ -403,6 +439,10 @@ def build_user_prompt(idea: dict, kb_docs: list, anecdotes: list) -> str:
 ### Optional Real Anecdotes / Proof Available
 (Only reference these if genuinely relevant to this post's topic; do NOT invent new personal stories or numbers.)
 {anec_text}
+
+### Available Media & Screenshot Library
+(Optionally insert 1–2 relevant `[IMAGE: <exact Name>]` tags on their own line where a real product screenshot or visual strengthens the section. Only pick names from the list below; do not invent image names or force logos where they don't add value.)
+{media_text}
 
 ### SEO & AI-Search (GEO/AEO) Structure Requirements
 - Use the target keyword naturally in the first 100 words, one H2, and the Meta Description.
@@ -874,6 +914,7 @@ def main(argv=None) -> int:
     pipeline_db_id = os.environ.get("NOTION_PIPELINE_DB_ID", DEFAULT_PIPELINE_DB_ID).strip()
     kb_db_id = os.environ.get("NOTION_KB_DB_ID", DEFAULT_KB_DB_ID).strip()
     anecdote_db_id = os.environ.get("NOTION_ANECDOTE_DB_ID", DEFAULT_ANECDOTE_DB_ID).strip()
+    media_db_id = os.environ.get("NOTION_MEDIA_DB_ID", DEFAULT_MEDIA_DB_ID).strip()
     prompt_page_id = os.environ.get("NOTION_PROMPT_PAGE_ID", DEFAULT_PROMPT_PAGE_ID).strip()
 
     missing = []
@@ -897,6 +938,7 @@ def main(argv=None) -> int:
         system_prompt = load_system_prompt(notion, prompt_page_id)
         kb_docs = load_knowledge_base(notion, kb_db_id)
         anecdotes = load_unused_anecdotes(notion, anecdote_db_id)
+        media_assets = load_media_library(notion, media_db_id)
         ideas = load_pending_ideas(
             notion,
             pipeline_db_id,
@@ -911,7 +953,7 @@ def main(argv=None) -> int:
     print(
         f"Context ready: system_prompt={len(system_prompt)} chars | "
         f"active_kb_docs={len(kb_docs)} | unused_anecdotes={len(anecdotes)} | "
-        f"matched_ideas={len(ideas)}"
+        f"active_media={len(media_assets)} | matched_ideas={len(ideas)}"
     )
 
     if not ideas:
@@ -954,7 +996,7 @@ def main(argv=None) -> int:
                 failed += 1
                 continue
 
-        user_prompt = build_user_prompt(idea, kb_docs, anecdotes)
+        user_prompt = build_user_prompt(idea, kb_docs, anecdotes, media_assets)
         try:
             draft = call_gemini(gemini_key, model, system_prompt, user_prompt)
             draft, report, was_revised = revise_draft_if_needed(

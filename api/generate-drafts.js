@@ -6,6 +6,7 @@ const crypto = require("crypto");
 const DEFAULT_PIPELINE_DB_ID = "43f98c09-db3d-81ff-82da-d1b4b3f69ce3";
 const DEFAULT_KB_DB_ID = "43f98c09-db3d-813a-909e-f97bb85bcb18";
 const DEFAULT_ANECDOTE_DB_ID = "43f98c09-db3d-8114-85a9-ec895c8026d6";
+const DEFAULT_MEDIA_DB_ID = "43f98c09-db3d-812a-bfea-c6b3393d8f4a";
 const DEFAULT_PROMPT_PAGE_ID = "43f98c09-db3d-81e2-a63f-f8392cf632f3";
 const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
@@ -262,6 +263,30 @@ async function loadUnusedAnecdotes(token, anecdoteDbId) {
     .filter(Boolean);
 }
 
+async function loadMediaLibrary(token, mediaDbId) {
+  try {
+    const rows = await queryDatabase(token, mediaDbId, {
+      property: "Active",
+      checkbox: { equals: true },
+    });
+    return rows
+      .map((row) => {
+        const props = row.properties || {};
+        const name = extractPlainText(props["Name"] && props["Name"].title).trim();
+        const description = extractPlainText(
+          props["Description / Alt Text"] && props["Description / Alt Text"].rich_text
+        ).trim();
+        const tags = ((props["Tags"] && props["Tags"].multi_select) || [])
+          .map((t) => (t && t.name) || "")
+          .filter(Boolean);
+        return name ? { name, description, tags } : null;
+      })
+      .filter(Boolean);
+  } catch (_) {
+    return [];
+  }
+}
+
 async function loadPendingIdeas(token, pipelineDbId, { count, pillar, titleFilter }) {
   const filters = [{ property: "Status", select: { equals: "Idea" } }];
   if (pillar && ALLOWED_PILLARS.has(pillar)) {
@@ -289,7 +314,7 @@ async function loadPendingIdeas(token, pipelineDbId, { count, pillar, titleFilte
 // ---------------------------------------------------------------------------
 // Gemini API + Linter
 // ---------------------------------------------------------------------------
-function buildUserPrompt(idea, kbDocs, anecdotes, todayStr) {
+function buildUserPrompt(idea, kbDocs, anecdotes, todayStr, mediaAssets = []) {
   const kbText = kbDocs.length
     ? kbDocs.map((d) => `#### ${d.name}\n${d.content || "(empty)"}`).join("\n\n")
     : "(No active Knowledge Base documents found.)";
@@ -299,6 +324,17 @@ function buildUserPrompt(idea, kbDocs, anecdotes, todayStr) {
         .map((a, i) => `${i + 1}. ${a.snippet}${a.metric ? ` — Metric/Proof: ${a.metric}` : ""}`)
         .join("\n")
     : "(No unused anecdotes queued.)";
+
+  const mediaText = mediaAssets.length
+    ? mediaAssets
+        .map(
+          (m) =>
+            `- [IMAGE: ${m.name}] — ${m.description || "Product visual"}${
+              m.tags && m.tags.length ? ` (Tags: ${m.tags.join(", ")})` : ""
+            }`
+        )
+        .join("\n")
+    : "(No active media assets found.)";
 
   return `Write a complete 70%-ready blog post draft in Markdown for this assignment.
 
@@ -314,6 +350,10 @@ ${kbText}
 ### Optional Real Anecdotes / Proof Available
 (Only reference these if genuinely relevant to this post's topic; do NOT invent new personal stories or numbers.)
 ${anecText}
+
+### Available Media & Screenshot Library
+(Optionally insert 1–2 relevant \`[IMAGE: <exact Name>]\` tags on their own line where a real product screenshot or visual strengthens the section. Only pick names from the list below; do not invent image names or force logos where they don't add value.)
+${mediaText}
 
 ### SEO & AI-Search (GEO/AEO) Structure Requirements
 - Use the target keyword naturally in the first 100 words, one H2, and the Meta Description.
@@ -710,6 +750,7 @@ async function handler(req, res) {
   const pipelineDbId = (process.env.NOTION_PIPELINE_DB_ID || DEFAULT_PIPELINE_DB_ID).trim();
   const kbDbId = (process.env.NOTION_KB_DB_ID || DEFAULT_KB_DB_ID).trim();
   const anecdoteDbId = (process.env.NOTION_ANECDOTE_DB_ID || DEFAULT_ANECDOTE_DB_ID).trim();
+  const mediaDbId = (process.env.NOTION_MEDIA_DB_ID || DEFAULT_MEDIA_DB_ID).trim();
   const promptPageId = (process.env.NOTION_PROMPT_PAGE_ID || DEFAULT_PROMPT_PAGE_ID).trim();
   const model = String(body.model || process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL).trim();
 
@@ -719,10 +760,11 @@ async function handler(req, res) {
   const titleFilter = typeof body.titleFilter === "string" ? body.titleFilter : null;
 
   try {
-    const [systemPrompt, kbDocs, anecdotes, ideas] = await Promise.all([
+    const [systemPrompt, kbDocs, anecdotes, mediaAssets, ideas] = await Promise.all([
       loadSystemPrompt(notionToken, promptPageId),
       loadKnowledgeBase(notionToken, kbDbId),
       loadUnusedAnecdotes(notionToken, anecdoteDbId),
+      loadMediaLibrary(notionToken, mediaDbId),
       loadPendingIdeas(notionToken, pipelineDbId, { count, pillar, titleFilter }),
     ]);
 
@@ -753,7 +795,7 @@ async function handler(req, res) {
           return { status: "skipped", title: idea.title, url: idea.url, reason: "Page already has content" };
         }
 
-        const userPrompt = buildUserPrompt(idea, kbDocs, anecdotes, todayStr);
+        const userPrompt = buildUserPrompt(idea, kbDocs, anecdotes, todayStr, mediaAssets);
         const initialDraft = await callGemini(geminiKey, model, systemPrompt, userPrompt);
         const { draft, report, revised } = await reviseDraftIfNeeded(
           geminiKey,
