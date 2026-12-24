@@ -127,6 +127,90 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Sim Browser Tabs + Extension Source Switcher (Depop vs Nifty)
+  const browserTabDepop = document.getElementById('sim-browser-tab-depop');
+  const browserTabNifty = document.getElementById('sim-browser-tab-nifty');
+  const simUrlText = document.getElementById('sim-url-text');
+  const simDepopView = document.getElementById('sim-depop-view');
+  const simNiftyView = document.getElementById('sim-nifty-view');
+  const simSourceDepop = document.getElementById('sim-source-depop');
+  const simSourceNifty = document.getElementById('sim-source-nifty');
+  const simSourceStatusText = document.getElementById('sim-source-status-text');
+  const simFilterCard = document.getElementById('sim-filter-card');
+  const simPrintBtn = document.getElementById('sim-print-btn');
+  const simPrintText = document.getElementById('sim-print-text');
+  const simSyncBtn = document.getElementById('sim-sync-btn');
+  let activeSimSource = 'depop';
+
+  function simSetSource(source) {
+    activeSimSource = source === 'nifty' ? 'nifty' : 'depop';
+    const isDepop = activeSimSource === 'depop';
+
+    if (browserTabDepop) browserTabDepop.classList.toggle('active', isDepop);
+    if (browserTabNifty) browserTabNifty.classList.toggle('active', !isDepop);
+    if (simSourceDepop) simSourceDepop.classList.toggle('active', isDepop);
+    if (simSourceNifty) simSourceNifty.classList.toggle('active', !isDepop);
+
+    if (simDepopView) simDepopView.style.display = isDepop ? 'block' : 'none';
+    if (simNiftyView) simNiftyView.style.display = isDepop ? 'none' : 'flex';
+    if (simUrlText) {
+      simUrlText.textContent = isDepop
+        ? 'depop.com/sellinghub/sold-items/'
+        : 'app.nifty.ai/dashboard';
+    }
+    if (simSourceStatusText) {
+      simSourceStatusText.textContent = isDepop ? 'Depop Hub Ready' : 'Nifty Active';
+    }
+    if (simFilterCard) {
+      simFilterCard.style.display = isDepop ? 'none' : 'block';
+    }
+    if (simPrintText) {
+      simPrintText.textContent = isDepop ? 'Print Pick List (5)' : 'Print Pick List (16)';
+    }
+    if (simPrintBtn) {
+      simPrintBtn.classList.toggle('is-primary-free', isDepop);
+    }
+    if (simSyncBtn) {
+      simSyncBtn.classList.toggle('is-secondary-pro', isDepop);
+    }
+  }
+
+  if (browserTabDepop) browserTabDepop.addEventListener('click', () => simSetSource('depop'));
+  if (browserTabNifty) browserTabNifty.addEventListener('click', () => simSetSource('nifty'));
+  if (simSourceDepop) simSourceDepop.addEventListener('click', () => simSetSource('depop'));
+  if (simSourceNifty) simSourceNifty.addEventListener('click', () => simSetSource('nifty'));
+
+  // Sim Print Pick List Button
+  let isSimPrinting = false;
+  if (simPrintBtn) {
+    simPrintBtn.addEventListener('click', () => {
+      if (isSimPrinting) return;
+      isSimPrinting = true;
+      const bar = document.getElementById('sim-status-bar');
+      const count = activeSimSource === 'depop' ? 5 : 16;
+      const origText = simPrintText ? simPrintText.textContent : `Print Pick List (${count})`;
+
+      if (simPrintText) simPrintText.textContent = 'Building printable pick list...';
+      if (bar) {
+        bar.textContent = `Sorting ${count} items into a printable pick list...`;
+        bar.classList.add('highlight');
+      }
+
+      setTimeout(() => {
+        if (simPrintText) simPrintText.textContent = `✅ Printable Pick List Ready (${count})`;
+        if (bar) bar.textContent = 'Ready to print on 4x6" label or 8.5x11" paper';
+        setTimeout(() => {
+          if (simPrintText) simPrintText.textContent = origText;
+          if (bar) {
+            bar.textContent = 'Ready to sync';
+            bar.classList.remove('highlight');
+          }
+          isSimPrinting = false;
+        }, 2800);
+      }, 950);
+    });
+  }
+
   // Sim Destination Tabs
   const appleTabBtn = document.getElementById('sim-tab-apple');
   const googleTabBtn = document.getElementById('sim-tab-google');
@@ -174,7 +258,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Sim Sync Button
   let isSimSyncing = false;
-  const simSyncBtn = document.getElementById('sim-sync-btn');
   if (simSyncBtn) {
     simSyncBtn.addEventListener('click', () => {
       if (isSimSyncing) return;
@@ -183,17 +266,21 @@ document.addEventListener('DOMContentLoaded', () => {
       const icon = document.getElementById('sim-sync-icon');
       const txt = document.getElementById('sim-sync-text');
       const bar = document.getElementById('sim-status-bar');
+      const isDepop = activeSimSource === 'depop';
+      const count = isDepop ? 5 : 16;
 
       simSyncBtn.classList.add('syncing');
       if (icon) icon.textContent = '⏳';
-      if (txt) txt.textContent = 'Reading Nifty orders...';
+      if (txt) txt.textContent = isDepop ? 'Reading Depop orders...' : 'Reading Nifty orders...';
       if (bar) {
-        bar.textContent = 'Found 16 sales across eBay, Poshmark, Mercari...';
+        bar.textContent = isDepop
+          ? 'Found 5 unshipped Depop sales...'
+          : 'Found 16 sales across eBay, Poshmark, Mercari...';
         bar.classList.add('highlight');
       }
 
       setTimeout(() => {
-        if (txt) txt.textContent = 'Sequencing 16 physical SKUs...';
+        if (txt) txt.textContent = `Sequencing ${count} physical SKUs...`;
         if (bar) bar.textContent = 'Sorting numeric racks & location bins...';
       }, 900);
 
@@ -201,7 +288,7 @@ document.addEventListener('DOMContentLoaded', () => {
         simSyncBtn.classList.remove('syncing');
         simSyncBtn.classList.add('success');
         if (icon) icon.textContent = '✅';
-        if (txt) txt.textContent = '16 Items Synced!';
+        if (txt) txt.textContent = `${count} Items Synced!`;
         if (bar) bar.textContent = 'Pull list delivered to Daily Pull List';
 
         setTimeout(() => {
@@ -216,6 +303,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 3200);
       }, 1900);
     });
+  }
+
+  // Initialize simulator on Nifty view to match the popup source switcher order
+  if (simNiftyView || browserTabNifty) {
+    simSetSource('nifty');
   }
 
   // Partner promo copy button

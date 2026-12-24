@@ -60,13 +60,6 @@ let isUserPaid = false;
 
 function goToStep(stepNum) {
   const stepLockNotice = document.getElementById("stepLockNotice");
-  if (!isUserPaid && stepNum > 1) {
-    if (stepLockNotice) {
-      stepLockNotice.style.display = "block";
-      stepLockNotice.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-    return;
-  }
   if (stepLockNotice) stepLockNotice.style.display = "none";
 
   document.querySelectorAll(".step-tab").forEach((tab) => {
@@ -82,34 +75,42 @@ function goToStep(stepNum) {
   window.location.hash = `#step-${stepNum}`;
   window.scrollTo({ top: 0, behavior: "smooth" });
 
-  if (stepNum === 2 || stepNum === 3) {
+  if (stepNum === 1) {
+    if (typeof checkDepop === "function") checkDepop();
+    if (typeof checkNifty === "function") checkNifty();
+  } else if (stepNum === 2) {
     if (typeof checkBridge === "function") checkBridge(false);
     if (typeof checkGoogleTasks === "function") checkGoogleTasks(false);
-  } else if (stepNum === 1) {
-    if (typeof checkNifty === "function") checkNifty();
   }
 }
 
 function switchOnboardingDest(dest) {
+  const safeDest = dest === "apple" || dest === "google" ? dest : "print";
+  const tabPrint = document.getElementById("tabOnboardingPrint");
   const tabApple = document.getElementById("tabOnboardingApple");
   const tabGoogle = document.getElementById("tabOnboardingGoogle");
+  const destPrintContainer = document.getElementById("destPrintContainer");
   const destAppleContainer = document.getElementById("destAppleContainer");
   const destGoogleContainer = document.getElementById("destGoogleContainer");
 
-  if (tabApple) tabApple.classList.toggle("active", dest === "apple");
-  if (tabGoogle) tabGoogle.classList.toggle("active", dest === "google");
+  if (tabPrint) tabPrint.classList.toggle("active", safeDest === "print");
+  if (tabApple) tabApple.classList.toggle("active", safeDest === "apple");
+  if (tabGoogle) tabGoogle.classList.toggle("active", safeDest === "google");
 
-  if (destAppleContainer) destAppleContainer.style.display = dest === "apple" ? "block" : "none";
-  if (destGoogleContainer) destGoogleContainer.style.display = dest === "google" ? "block" : "none";
+  if (destPrintContainer) destPrintContainer.style.display = safeDest === "print" ? "block" : "none";
+  if (destAppleContainer) destAppleContainer.style.display = safeDest === "apple" ? "block" : "none";
+  if (destGoogleContainer) destGoogleContainer.style.display = safeDest === "google" ? "block" : "none";
 
-  if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
-    chrome.storage.local.set({ syncDestination: dest });
+  if (safeDest === "apple" || safeDest === "google") {
+    if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.set({ syncDestination: safeDest });
+    }
+    sendExtensionMessage({ action: "setDestination", destination: safeDest });
   }
-  sendExtensionMessage({ action: "setDestination", destination: dest });
 
-  if (dest === "google") {
+  if (safeDest === "google") {
     if (typeof checkGoogleTasks === "function") checkGoogleTasks(false);
-  } else {
+  } else if (safeDest === "apple") {
     if (typeof checkBridge === "function") checkBridge(false);
   }
 }
@@ -201,33 +202,41 @@ window.playTactileClick = playTactileClick;
 
 document.addEventListener("DOMContentLoaded", () => {
   // Check URL hash on page load for deep-linking
-  if (window.location.hash) {
-    if (window.location.hash === "#step-2-google") {
-      goToStep(2);
-      switchOnboardingDest("google");
-    } else if (window.location.hash === "#step-2-apple") {
-      goToStep(2);
-      switchOnboardingDest("apple");
-    } else {
-      const match = window.location.hash.match(/#step-(\d+)/);
-      if (match && match[1]) {
-        const targetStep = parseInt(match[1], 10);
-        if (targetStep >= 1 && targetStep <= 3) {
-          goToStep(targetStep);
-        }
+  const initParams = new URLSearchParams(window.location.search);
+  if (window.location.hash === "#step-2-google") {
+    goToStep(2);
+    switchOnboardingDest("google");
+  } else if (window.location.hash === "#step-2-apple") {
+    goToStep(2);
+    switchOnboardingDest("apple");
+  } else if (window.location.hash === "#step-2-print") {
+    goToStep(2);
+    switchOnboardingDest("print");
+  } else if (initParams.get("restore") === "true") {
+    goToStep(3);
+  } else if (window.location.hash) {
+    const match = window.location.hash.match(/#step-(\d+)/);
+    if (match && match[1]) {
+      const targetStep = parseInt(match[1], 10);
+      if (targetStep >= 1 && targetStep <= 3) {
+        goToStep(targetStep);
       }
+    } else {
+      goToStep(1);
     }
   } else {
     goToStep(1);
   }
 
-  // Restore saved destination preference
-  if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
-    chrome.storage.local.get("syncDestination", (res) => {
-      if (res && res.syncDestination) {
-        switchOnboardingDest(res.syncDestination);
-      }
-    });
+  // Only pre-select Apple/Google when explicitly deep-linked or saved for a paid user
+  if (!window.location.hash.startsWith("#step-2-")) {
+    if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.get(["isPaid", "syncDestination"], (res) => {
+        if (res && res.isPaid && res.syncDestination) {
+          switchOnboardingDest(res.syncDestination);
+        }
+      });
+    }
   }
 
   // Stepper navigation tabs & buttons
@@ -301,6 +310,65 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".btn-install-shortcut").forEach((btn) => {
     btn.href = shortcutIcloudUrl;
   });
+
+  // Step 1: Depop session check
+  const onboardingDotDepop = document.getElementById("onboardingDotDepop");
+  const onboardingTextDepop = document.getElementById("onboardingTextDepop");
+  const onboardingSubDepop = document.getElementById("onboardingSubDepop");
+  const btnCheckDepop = document.getElementById("btnCheckDepop");
+
+  function checkDepop() {
+    if (!onboardingTextDepop) return;
+    if (btnCheckDepop) {
+      btnCheckDepop.disabled = true;
+      btnCheckDepop.textContent = "Checking...";
+    }
+    if (onboardingDotDepop) onboardingDotDepop.className = "dot checking";
+    onboardingTextDepop.textContent = "Checking Depop tab...";
+
+    let completed = false;
+    const timeout = setTimeout(() => {
+      if (!completed) {
+        completed = true;
+        if (btnCheckDepop) {
+          btnCheckDepop.disabled = false;
+          btnCheckDepop.textContent = "Check Status";
+        }
+        if (onboardingDotDepop) onboardingDotDepop.className = "dot";
+        onboardingTextDepop.textContent = "Depop tab not detected";
+        if (onboardingSubDepop) onboardingSubDepop.textContent = "Open depop.com/sellinghub/sold-items/ in Chrome, then click Check Status.";
+      }
+    }, 3000);
+
+    sendExtensionMessage({ action: "checkStatus" }, (res) => {
+      if (completed) return;
+      completed = true;
+      clearTimeout(timeout);
+
+      if (btnCheckDepop) {
+        btnCheckDepop.disabled = false;
+        btnCheckDepop.textContent = "Check Status";
+      }
+
+      if (res && res.depopAuthenticated) {
+        if (onboardingDotDepop) onboardingDotDepop.className = "dot active";
+        onboardingTextDepop.textContent = res.depopIsSellingHub
+          ? "Depop Selling Hub Ready"
+          : "Connected to Depop";
+        if (onboardingSubDepop) onboardingSubDepop.textContent = "Your Depop tab is ready for free printable pick lists.";
+      } else if (res && res.depopAvailable) {
+        if (onboardingDotDepop) onboardingDotDepop.className = "dot";
+        onboardingTextDepop.textContent = "Sign in to Depop Selling Hub";
+        if (onboardingSubDepop) onboardingSubDepop.textContent = "Open depop.com/sellinghub/sold-items/ and sign in, then re-check.";
+      } else {
+        if (onboardingDotDepop) onboardingDotDepop.className = "dot";
+        onboardingTextDepop.textContent = "Depop tab not open";
+        if (onboardingSubDepop) onboardingSubDepop.textContent = "Click 'Open Depop Sold Items' below to connect.";
+      }
+    });
+  }
+  window.checkDepop = checkDepop;
+  if (btnCheckDepop) btnCheckDepop.addEventListener("click", checkDepop);
 
   // Step 1: Nifty session check
   const onboardingDotNifty = document.getElementById("onboardingDotNifty");
@@ -810,7 +878,10 @@ echo "=================================================================="
 
   const btnContinueToStep2 = document.getElementById("btnContinueToStep2");
   if (btnContinueToStep2) {
-    btnContinueToStep2.addEventListener("click", () => goToStep(2));
+    btnContinueToStep2.addEventListener("click", () => {
+      goToStep(2);
+      switchOnboardingDest("apple");
+    });
   }
 
   // Step 1: Stripe Lifetime Access Integration
@@ -832,23 +903,18 @@ echo "=================================================================="
       chrome.storage.local.set({ isPaid: true, userEmail: user?.email || "" });
     }
 
-    // Unlock Stepper Tabs
-    const tab2 = document.getElementById("tab-step-2");
+    // Mark Step 3 as active/unlocked
     const tab3 = document.getElementById("tab-step-3");
-    if (tab2) {
-      tab2.classList.remove("locked");
-      tab2.classList.add("paid-unlocked");
-    }
     if (tab3) {
       tab3.classList.remove("locked");
       tab3.classList.add("paid-unlocked");
     }
     const num1 = document.getElementById("step-num-1");
-    if (num1) num1.innerHTML = `<span style="color:#10b981; font-weight:700;">✓</span> Step 1`;
+    if (num1) num1.textContent = "Step 1";
     const num2 = document.getElementById("step-num-2");
     if (num2) num2.textContent = "Step 2";
     const num3 = document.getElementById("step-num-3");
-    if (num3) num3.textContent = "Step 3";
+    if (num3) num3.innerHTML = `<span style="color:#10b981; font-weight:700;">✓</span> Step 3`;
 
     const lockNotice = document.getElementById("stepLockNotice");
     if (lockNotice) lockNotice.style.display = "none";
@@ -1129,10 +1195,12 @@ echo "=================================================================="
         }
       });
     }
+    checkDepop();
     checkNifty();
   });
 
   // Run initial checks
+  checkDepop();
   checkNifty();
   checkBridge();
   checkGoogleTasks();

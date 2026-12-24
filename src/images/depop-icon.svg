@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" width="36" height="36" aria-hidden="true">
+  <rect width="360" height="360" rx="72" fill="#ff2300"/>
+  <path transform="translate(57 54)" fill="#ffffff" d="M0,167.9c0,-54.5 38.884,-88 101.06,-88l64.373,0l0,-79.9l80.567,0l0,251l-145.24,0c-61.877,0 -100.76,-32.2 -100.76,-83.1zm85,-2.7c0,20.9 12.653,31.8 36.96,31.8l43.04,0l0,-64l-42.64,0c-24.31,0 -37.36,11 -37.36,32.2z"/>
+</svg>

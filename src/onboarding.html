@@ -1922,6 +1922,206 @@
       height: 100%;
       border: 0;
     }
+
+    /* Depop-inclusive Step 1 Source Cards */
+    .source-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .source-card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .source-card.free-tier {
+      border-color: #a7f3d0;
+      background: linear-gradient(180deg, #ffffff 0%, #f7fefb 100%);
+    }
+
+    .source-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .source-card-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .source-card-title img {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .source-card-title h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .tier-badge-free {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: #d1fae5;
+      color: #065f46;
+      padding: 3px 9px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    .tier-badge-pro {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: rgba(0, 113, 227, 0.1);
+      color: #0071e3;
+      padding: 3px 9px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    .source-card p.source-card-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .source-card .status-check-box {
+      margin: 0;
+      padding: 12px 14px;
+    }
+
+    .source-link-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      color: var(--text);
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+
+    .source-link-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: #ffffff;
+    }
+
+    .dest-icon-img {
+      width: 16px;
+      height: 16px;
+      object-fit: contain;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* Mini 4x6 Thermal Preview Card inside Step 2 */
+    .mini-thermal-card {
+      width: 100%;
+      max-width: 300px;
+      background: #ffffff;
+      border: 1.5px solid #18181b;
+      border-radius: 6px;
+      padding: 12px;
+      margin: 14px auto 4px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .mini-thermal-head {
+      border-bottom: 1.5px solid #000000;
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 11px;
+      font-weight: 800;
+      color: #000000;
+    }
+
+    .mini-thermal-row {
+      display: flex;
+      gap: 7px;
+      align-items: flex-start;
+      padding: 5px 0;
+      border-bottom: 1px solid #d4d4d8;
+      font-size: 10.5px;
+      color: #111111;
+    }
+
+    .mini-thermal-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .mini-thermal-box {
+      width: 12px;
+      height: 12px;
+      border: 1.5px solid #000000;
+      border-radius: 2px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .mini-thermal-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 8.5px;
+      font-weight: 700;
+      border: 1px solid #111111;
+      border-radius: 3px;
+      padding: 0 4px;
+      margin-right: 4px;
+    }
+
+    .tier-compare-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.48;
+      margin: 14px 0;
+      text-align: left;
+    }
+
+    .tier-compare-box strong {
+      color: var(--text);
+    }
+
+    @media (max-width: 780px) {
+      .source-cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1934,7 +2134,7 @@
         <span>PickList</span>
       </div>
       <h1>From Order to Physical Inventory in Seconds</h1>
-      <p>Zero-configuration physical inventory pull lists synced directly into Apple Reminders or Google Tasks on your Mac, PC, iPhone & Android.</p>
+      <p>Generate free printable SKU-sorted pick lists directly from Depop Selling Hub, or unlock PickList Pro ($29.99 one-time) for Apple Reminders, Google Tasks, and Nifty.ai multi-channel sync.</p>
       <div style="margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;">
         <button type="button" id="btnOpenVideoModal" class="btn-watch-video">
           <span>▶ Watch 4-Min Demo Video</span>
@@ -1946,288 +2146,118 @@
       </div>
     </div>
 
-    <!-- Stepper Navigation -->
-    <div id="stepLockNotice" class="step-lock-notice">
-      🔒 <strong>License Required:</strong> Please unlock Lifetime Access ($29.99) or restore your existing purchase on Step 1 to continue setup.
-    </div>
+    <!-- Stepper Navigation (All 3 steps open so Depop & Nifty users can explore before paying) -->
+    <div id="stepLockNotice" class="step-lock-notice" style="display: none;"></div>
 
     <div class="steps-nav">
       <div class="step-tab active" data-step="1" id="tab-step-1">
         <div class="step-num" id="step-num-1">Step 1</div>
-        <div class="step-title" id="step-title-1">Preview & Unlock</div>
+        <div class="step-title" id="step-title-1">Choose Order Source</div>
       </div>
-      <div class="step-tab locked" data-step="2" id="tab-step-2">
-        <div class="step-num" id="step-num-2"><span class="badge-lock-icon">🔒</span>Step 2</div>
-        <div class="step-title" id="step-title-2">Connect Nifty</div>
+      <div class="step-tab" data-step="2" id="tab-step-2">
+        <div class="step-num" id="step-num-2">Step 2</div>
+        <div class="step-title" id="step-title-2">Choose Pull Format</div>
       </div>
-      <div class="step-tab locked" data-step="3" id="tab-step-3">
-        <div class="step-num" id="step-num-3"><span class="badge-lock-icon">🔒</span>Step 3</div>
-        <div class="step-title" id="step-title-3">Task App Setup</div>
+      <div class="step-tab" data-step="3" id="tab-step-3">
+        <div class="step-num" id="step-num-3">Step 3</div>
+        <div class="step-title" id="step-title-3">Free vs. Pro</div>
       </div>
     </div>
 
-
-    <!-- STEP 1: Interactive Preview & Lifetime License -->
+    <!-- STEP 1: Choose Your Order Source (Depop Free Print + Nifty Multi-Channel) -->
     <div class="step-panel active" id="panel-1">
-      <div class="step1-side-grid">
-        <!-- LEFT COLUMN: Clean Floating Phone Mockup -->
-        <div class="side-col-phone">
-          <!-- Segmented Demo Selector directly on top of phone -->
-          <div class="segmented-control phone-switcher">
-            <button type="button" class="segment-btn active" id="tabDemoApple" data-switch-demo="apple">
-              <span class="btn-icon">🍎</span>
-              <span>Apple Reminders</span>
-            </button>
-            <button type="button" class="segment-btn" id="tabDemoGoogle" data-switch-demo="google">
-              <span class="btn-icon">📋</span>
-              <span>Google Tasks</span>
-            </button>
+      <h2>Step 1: Choose Your Order Source</h2>
+      <p class="panel-desc">PickList works directly with Depop Selling Hub on its own (no crosslister needed), or connects to Nifty.ai to combine sales from 6 marketplaces into one daily list.</p>
+
+      <div class="source-cards-grid">
+        <!-- Depop Selling Hub Card -->
+        <div class="source-card free-tier">
+          <div class="source-card-head">
+            <div class="source-card-title">
+              <img src="images/depop-icon.svg" alt="Depop logo" width="24" height="24">
+              <h3>Depop Selling Hub</h3>
+            </div>
+            <span class="tier-badge-free">Free Print</span>
           </div>
-
-          <!-- Phone Viewport Stage -->
-          <div class="phone-viewport-stage">
-            <!-- Apple Reminders Demo Screen -->
-            <div id="demoAppleContainer">
-              <div class="iphone-device-wrapper">
-                <div class="iphone-mockup-viewport">
-                  <img src="images/iphone-mockup-reminders.png?v=2" alt="iPhone Apple Reminders Pull List Widget" class="iphone-mockup-bg">
-
-                  <!-- Interactive Reminders Widget Overlay -->
-                  <div class="iphone-widget-interactive-overlay checklist-mock" id="checklist-mock-apple">
-                    <div class="widget-live-header">
-                      <div class="widget-header-left">
-                        <span class="widget-count-number" id="widget-count-apple">6</span>
-                        <span class="widget-title-text">Daily Pull List</span>
-                      </div>
-                      <div class="widget-header-right">
-                        <span class="mock-counter-pill" id="mock-counter-apple">6 left</span>
-                        <button class="btn-mock-reset" id="btn-reset-apple" data-platform="apple" title="Reset checklist">↺</button>
-                      </div>
-                    </div>
-
-                    <div class="widget-live-list">
-                      <div class="mock-item" data-platform="apple">
-                        <div class="mock-circle">✓</div>
-                        <span class="mock-sku">11053</span>
-                        <span class="mock-text">Metallica Tour T-Shirt (eBay • $45)</span>
-                      </div>
-                      <div class="mock-item" data-platform="apple">
-                        <div class="mock-circle">✓</div>
-                        <span class="mock-sku">10999</span>
-                        <span class="mock-text">Patagonia Fjord Flannel (Posh • $58)</span>
-                      </div>
-                      <div class="mock-item" data-platform="apple">
-                        <div class="mock-circle">✓</div>
-                        <span class="mock-sku">10842</span>
-                        <span class="mock-text">Carhartt Detroit Jacket (Whatnot • $135)</span>
-                      </div>
-                      <div class="mock-item" data-platform="apple">
-                        <div class="mock-circle">✓</div>
-                        <span class="mock-sku" style="background: rgba(52, 199, 89, 0.15); color: #15803d;">B-104</span>
-                        <span class="mock-text">North Face Goretex (Depop • $110)</span>
-                      </div>
-                      <div class="mock-item" data-platform="apple">
-                        <div class="mock-circle">✓</div>
-                        <span class="mock-sku" style="background: rgba(255, 149, 0, 0.15); color: #b45309;">Coats</span>
-                        <span class="mock-text">Handmade Wool Sweater (Etsy • $54)</span>
-                      </div>
-                      <div class="mock-item" data-platform="apple">
-                        <div class="mock-circle">✓</div>
-                        <span class="mock-sku" style="background: rgba(142, 142, 147, 0.15); color: #48484a;">No SKU</span>
-                        <span class="mock-text">Vintage Levi's 501 (Mercari • $38)</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+          <p class="source-card-desc">
+            Read unshipped Depop sales directly from your open Chrome tab. Zero extra subscriptions required. Generate SKU-sorted printable pick lists free forever.
+          </p>
+          <div class="status-check-box">
+            <div class="status-indicator">
+              <span class="dot" id="onboardingDotDepop"></span>
+              <div>
+                <strong id="onboardingTextDepop">Depop Session (Ready to Check)</strong>
+                <div style="font-size: 11px; color: var(--text-muted);" id="onboardingSubDepop">Open depop.com/sellinghub/sold-items/ in Chrome</div>
               </div>
             </div>
-
-            <!-- Google Tasks Demo Screen -->
-            <div id="demoGoogleContainer" style="display: none;">
-              <div class="iphone-device-wrapper">
-                <div class="iphone-mockup-viewport">
-                  <img src="images/iphone-mockup-tasks.png?v=2" alt="iPhone Google Tasks Daily Pull List" class="iphone-mockup-bg">
-
-                  <!-- Interactive Google Tasks Overlay -->
-                  <div class="iphone-tasks-interactive-overlay checklist-mock" id="checklist-mock-google">
-                    <div class="tasks-live-header">
-                      <div class="tasks-header-title">
-                        <span>📋 Daily Pull List</span>
-                      </div>
-                      <div style="display: flex; align-items: center; gap: 5px;">
-                        <span class="mock-counter-pill google" id="mock-counter-google">6 left</span>
-                        <button class="btn-mock-reset" id="btn-reset-google" data-platform="google" title="Reset checklist">↺</button>
-                      </div>
-                    </div>
-
-                    <div class="tasks-live-list">
-                      <div class="mock-item" data-platform="google">
-                        <div class="mock-circle google">✓</div>
-                        <span class="mock-sku">11053</span>
-                        <span class="mock-text">Metallica Tour T-Shirt (eBay • $45)</span>
-                      </div>
-                      <div class="mock-item" data-platform="google">
-                        <div class="mock-circle google">✓</div>
-                        <span class="mock-sku">10999</span>
-                        <span class="mock-text">Patagonia Fjord Flannel (Posh • $58)</span>
-                      </div>
-                      <div class="mock-item" data-platform="google">
-                        <div class="mock-circle google">✓</div>
-                        <span class="mock-sku">10842</span>
-                        <span class="mock-text">Carhartt Detroit Jacket (Whatnot • $135)</span>
-                      </div>
-                      <div class="mock-item" data-platform="google">
-                        <div class="mock-circle google">✓</div>
-                        <span class="mock-sku" style="background: rgba(52, 199, 89, 0.15); color: #15803d;">B-104</span>
-                        <span class="mock-text">North Face Goretex (Depop • $110)</span>
-                      </div>
-                      <div class="mock-item" data-platform="google">
-                        <div class="mock-circle google">✓</div>
-                        <span class="mock-sku" style="background: rgba(255, 149, 0, 0.15); color: #b45309;">Coats</span>
-                        <span class="mock-text">Handmade Wool Sweater (Etsy • $54)</span>
-                      </div>
-                      <div class="mock-item" data-platform="google">
-                        <div class="mock-circle google">✓</div>
-                        <span class="mock-sku" style="background: rgba(142, 142, 147, 0.15); color: #48484a;">No SKU</span>
-                        <span class="mock-text">Vintage Levi's 501 (Mercari • $38)</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <button type="button" class="btn-secondary" id="btnCheckDepop">Check Status</button>
           </div>
-
-          <div class="phone-tap-hint">
-            👈 Tap any item on the screen to test live checkoff!
-          </div>
+          <a href="https://www.depop.com/sellinghub/sold-items/" target="_blank" rel="noopener" class="source-link-btn">
+            <span>Open Depop Sold Items</span>
+            <span>↗</span>
+          </a>
         </div>
 
-        <!-- RIGHT COLUMN: Spacious Minimalist CTA Card -->
-        <div class="side-col-cta">
-          <div class="spacious-cta-card">
-            <span class="badge-deal gold-badge">⚡ Lifetime License</span>
-            
-            <div class="cta-price-display" id="displayPrice">
-              $29.99 <span class="price-period">one-time flat fee</span>
+        <!-- Nifty.ai Multi-Channel Card -->
+        <div class="source-card">
+          <div class="source-card-head">
+            <div class="source-card-title">
+              <img src="images/nifty-icon.png" alt="Nifty.ai logo" width="24" height="24">
+              <h3>Nifty.ai Multi-Channel</h3>
             </div>
-            
-            <p class="cta-price-tagline">
-              Pay once, use forever. Live walking pull lists sequenced on your phone with zero monthly subscriptions.
-            </p>
-
-            <!-- Dynamic Success Card that shows once paid -->
-            <div id="paymentSuccessBox" class="payment-success-card" style="display: none;">
-              <div class="paid-active-badge">
-                <span class="paid-badge-icon">✓</span> Lifetime Access Active
-              </div>
-              <div class="paid-email-text" id="paidUserEmailText">
-                License verified. All setup steps unlocked!
-              </div>
-            </div>
-
-            <!-- Big Centerpiece Action Buttons -->
-            <div class="cta-btn-wrapper">
-              <button class="btn-primary btn-unlock-spacious" id="btnExtPayCheckout">
-                <span>⚡ Unlock Lifetime Access</span>
-                <span id="btnPriceTag">($29.99)</span>
-              </button>
-              <button class="btn-primary btn-continue-step2 btn-hidden" id="btnContinueToStep2" style="display: none !important;">
-                <span>Continue to Step 2: Connect to Nifty →</span>
-              </button>
-            </div>
-
-            <div class="cta-trust-line" id="checkoutTrustLine">
-              <span>🔒 Secure Stripe Checkout</span>
-              <span>•</span>
-              <span>🛡️ 14-Day Money-Back Guarantee</span>
-            </div>
-
-            <div class="cta-restore-row" id="checkoutRestoreRow">
-              <button type="button" class="btn-restore-link" id="btnExtPayLogin">Already paid? Restore / Log In</button>
-            </div>
-
-            <!-- Prerequisite Requirement Card -->
-            <div class="step1-prereq-box">
-              <span style="font-size: 15px; flex-shrink: 0;">ℹ️</span>
-              <div>
-                <strong>System Prerequisite:</strong> Requires an active <a href="https://nifty.ai/?referral=SOURCEDANDSOLD" target="_blank">Nifty (nifty.ai)</a> subscription. PickList works as the warehouse order-pulling companion to your active Nifty sales.
-              </div>
-            </div>
-
-            <div id="paymentStatusBox" style="display: none;"></div>
-
-            <!-- 3 Clean Minimal Feature Checkmarks -->
-            <div class="clean-features-list">
-              <div class="clean-feat-item">
-                <span class="feat-check">✓</span>
-                <span><strong>Walking Route Sequenced:</strong> Lowest numeric SKU first, followed by bin locations.</span>
-              </div>
-              <div class="clean-feat-item">
-                <span class="feat-check">✓</span>
-                <span><strong>Instant Cloud Sync:</strong> Works with Apple Reminders & Google Tasks on all devices.</span>
-              </div>
-              <div class="clean-feat-item">
-                <span class="feat-check">✓</span>
-                <span><strong>Zero Subscriptions:</strong> Unlimited orders and pulls forever with no monthly fees.</span>
-              </div>
-            </div>
+            <span class="tier-badge-pro">Pro · 6 Platforms</span>
           </div>
+          <p class="source-card-desc">
+            Combine sales across eBay, Poshmark, Mercari, Depop, Etsy, and Whatnot with private SKUs buyers never see. Sign into app.nifty.ai in Chrome to connect.
+          </p>
+          <div class="status-check-box">
+            <div class="status-indicator">
+              <span class="dot" id="onboardingDotNifty"></span>
+              <div>
+                <strong id="onboardingTextNifty">Nifty Session (Ready to Check)</strong>
+                <div style="font-size: 11px; color: var(--text-muted);" id="onboardingSubNifty">Make sure you have an active tab on app.nifty.ai</div>
+              </div>
+            </div>
+            <button type="button" class="btn-secondary" id="btnCheckNifty">Check Status</button>
+          </div>
+          <a href="https://app.nifty.ai" target="_blank" rel="noopener" class="source-link-btn">
+            <span>Open Nifty.ai Dashboard</span>
+            <span>↗</span>
+          </a>
         </div>
       </div>
-    </div>
 
-<div class="step-panel" id="panel-2">
-      <h2>Step 2: Authenticate with Nifty</h2>
-      <p class="panel-desc">This extension works with zero password entry. As long as you are signed into Nifty in Chrome, it pulls your multi-channel sales automatically.</p>
-
-      <!-- Referral Opportunity -->
+      <!-- Optional Nifty Partner Callout -->
       <div class="referral-card">
         <div class="referral-content">
           <h3>
-            <span>Active Nifty Subscription Required</span>
-            <span class="badge-deal">Partner Deal</span>
+            <span>Ready to cross-list beyond Depop?</span>
+            <span class="badge-deal">Optional Partner Deal</span>
           </h3>
-          <p>PickList connects directly with your active Nifty subscription to pull sales from eBay, Poshmark, Mercari, Depop, Etsy, and Whatnot. If you're new to Nifty, use our official partner code below for exclusive pricing.</p>
-          
+          <p>Nifty is not required for Depop printable pick lists. When you are ready to cross-list to eBay, Poshmark, Mercari, Etsy, and Whatnot with private SKUs, use our partner code below for a 7-day free trial plus 15% off your first month.</p>
+
           <div class="onboarding-promo-pill">
             <span class="promo-label">Partner Promo Code:</span>
             <span class="promo-code-val" id="onboardingPromoVal">SOURCEDANDSOLD</span>
             <button type="button" class="btn-copy-onboarding-promo" id="btnCopyOnboardingPromo">📋 Copy Code</button>
           </div>
         </div>
-        <a href="https://nifty.ai/?referral=SOURCEDANDSOLD" target="_blank" class="btn-referral" id="referralBtn">
-          <span>Claim Partner Deal & Sign Up</span>
+        <a href="https://nifty.ai/?referral=SOURCEDANDSOLD" target="_blank" rel="noopener" class="btn-referral" id="referralBtn">
+          <span>Try Nifty (Partner Offer)</span>
           <span>→</span>
         </a>
       </div>
 
-      <!-- Live Session Status Check -->
-      <div class="status-check-box">
-        <div class="status-indicator">
-          <span class="dot" id="onboardingDotNifty"></span>
-          <div>
-            <strong id="onboardingTextNifty">Nifty Session (Ready to Check)</strong>
-            <div style="font-size: 11px; color: var(--text-muted);" id="onboardingSubNifty">Make sure you have an active tab on app.nifty.ai</div>
-          </div>
-        </div>
-        <button class="btn-secondary" id="btnCheckNifty">Check Status</button>
-      </div>
-
       <div class="actions-row">
-        <button class="btn-secondary" data-goto-step="1">← Back to License</button>
-        <button class="btn-primary" data-goto-step="3">Next: Task App Setup →</button>
+        <span></span>
+        <button type="button" class="btn-primary" data-goto-step="2">Next: Choose Your Pull Format →</button>
       </div>
     </div>
 
-    <!-- STEP 2: Reminders & Tasks Destination Walkthrough -->
-    
-
-
-    <!-- STEP 3: Choose Task App Setup -->
-    <div class="step-panel" id="panel-3">
-      <h2>Step 3: Connect Your Task App</h2>
-      <p class="panel-desc">Choose where your pull list syncs. You can switch between Apple Reminders and Google Tasks anytime.</p>
+    <!-- STEP 2: Choose How You Pull Orders (Free Print + Apple Reminders + Google Tasks) -->
+    <div class="step-panel" id="panel-2">
+      <h2>Step 2: Choose How You Pull Orders</h2>
+      <p class="panel-desc">Start generating free printable Depop pick lists right away, or connect Apple Reminders or Google Tasks (included in PickList Pro).</p>
 
       <!-- Video Setup Callout -->
       <div style="background: #ffffff; border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
@@ -2241,22 +2271,97 @@
         <button type="button" class="btn-watch-video" data-open-video-modal style="font-size: 12px; padding: 6px 14px;">Watch Demo (4 min) ↗</button>
       </div>
 
-      <!-- Segmented Platform Selector -->
+      <!-- 3-Way Segmented Format Selector -->
       <div class="segmented-control-wrapper">
         <div class="segmented-control">
-          <button type="button" class="segment-btn active" id="tabOnboardingApple" data-switch-dest="apple">
-            <span class="btn-icon">🍎</span>
+          <button type="button" class="segment-btn active" id="tabOnboardingPrint" data-switch-dest="print">
+            <span class="btn-icon">🖨️</span>
+            <span>Printable Pick Lists (Free)</span>
+          </button>
+          <button type="button" class="segment-btn" id="tabOnboardingApple" data-switch-dest="apple">
+            <img src="images/apple-reminders-icon.png" alt="" class="dest-icon-img" width="16" height="16">
             <span>Apple Reminders</span>
           </button>
           <button type="button" class="segment-btn" id="tabOnboardingGoogle" data-switch-dest="google">
-            <span class="btn-icon">📋</span>
+            <img src="images/google-tasks-icon.svg" alt="" class="dest-icon-img" width="16" height="16">
             <span>Google Tasks</span>
           </button>
         </div>
       </div>
 
+      <!-- Print Pick Lists Setup (Free on Depop) -->
+      <div id="destPrintContainer">
+        <div class="walkthrough-grid">
+          <div class="walkthrough-card primary" style="border-color: #a7f3d0; background: linear-gradient(180deg, #ffffff 0%, #f4fdf9 100%);">
+            <div class="card-header-row">
+              <div class="card-title-group">
+                <span style="font-size: 20px;">🖨️</span>
+                <h3>Printable SKU-Sorted Pick Lists</h3>
+              </div>
+              <span class="badge-choice recommended" style="background: #d1fae5; color: #065f46;">Free on Depop · Zero Setup</span>
+            </div>
+
+            <p class="card-desc">
+              Create clean, SKU-sorted printable pick lists formatted for <strong>4x6" portrait labels</strong>, <strong>6x4" landscape labels</strong>, or <strong>8.5x11" standard paper</strong>. Works on Mac, Windows, Chromebook, and older Macs.
+            </p>
+
+            <ol class="steps-list">
+              <li class="step-list-item">
+                <span class="step-circle" style="background: #d1fae5; color: #065f46; border-color: #6ee7b7;">1</span>
+                <div>
+                  <strong>Open Depop Sold Items in Chrome:</strong>
+                  <div style="color: var(--text-secondary); font-size: 12px; margin-top: 2px;">Visit <strong>depop.com/sellinghub/sold-items/</strong> while signed into your Depop account.</div>
+                </div>
+              </li>
+              <li class="step-list-item">
+                <span class="step-circle" style="background: #d1fae5; color: #065f46; border-color: #6ee7b7;">2</span>
+                <div>
+                  <strong>Click PickList in your toolbar and choose Print Pull Sheet:</strong>
+                  <div style="color: var(--text-secondary); font-size: 12px; margin-top: 2px;">Pick your format (4x6", 6x4", or Letter) and toggle item thumbnails on or off.</div>
+                </div>
+              </li>
+              <li class="step-list-item">
+                <span class="step-circle" style="background: #d1fae5; color: #065f46; border-color: #6ee7b7;">3</span>
+                <div>
+                  <strong>Click Print PDF or Save PDF:</strong>
+                  <div style="color: var(--text-secondary); font-size: 12px; margin-top: 2px;">Print crisp SKU-sorted pick lists with checkboxes, photos, and buyer handles on any label or home printer.</div>
+                </div>
+              </li>
+            </ol>
+
+            <div class="mini-thermal-card" aria-label="Sample printable pick list preview">
+              <div class="mini-thermal-head">
+                <span>Printable Pick List</span>
+                <span>Depop · 3 items</span>
+              </div>
+              <div class="mini-thermal-row">
+                <span class="mini-thermal-box"></span>
+                <div>
+                  <div><span class="mini-thermal-badge">BIN A4</span><strong>Patagonia Snap-T Fleece</strong></div>
+                  <div style="font-size: 9px; color: #52525b;">@retro_sam · Medium</div>
+                </div>
+              </div>
+              <div class="mini-thermal-row">
+                <span class="mini-thermal-box"></span>
+                <div>
+                  <div><span class="mini-thermal-badge">SKU 1042</span><strong>Vintage Nike Graphic Tee</strong></div>
+                  <div style="font-size: 9px; color: #52525b;">@vintage_alex · Large</div>
+                </div>
+              </div>
+              <div class="mini-thermal-row">
+                <span class="mini-thermal-box"></span>
+                <div>
+                  <div><span class="mini-thermal-badge">NO SKU</span><strong>Carhartt Detroit Jacket</strong></div>
+                  <div style="font-size: 9px; color: #52525b;">@thrift_jordan · Large</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Apple Reminders Setup -->
-      <div id="destAppleContainer">
+      <div id="destAppleContainer" style="display: none;">
         <!-- Live Connection Status Banner -->
         <div class="status-check-box" style="border-left: 4px solid var(--primary); background: #ffffff;">
           <div class="status-indicator">
@@ -2525,16 +2630,218 @@
       </div>
 
       <div class="actions-row">
-        <button class="btn-secondary" data-goto-step="2">← Back to Nifty</button>
-        <button class="btn-primary" id="btnFinishOnboarding" style="background: var(--primary-gradient);">
-          Open Extension & Start Syncing ✓
+        <button type="button" class="btn-secondary" data-goto-step="1">← Back to Sources</button>
+        <button type="button" class="btn-primary" data-goto-step="3">Next: Free vs. Pro &amp; Checkout →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: Free vs. Pro & Lifetime License Checkout -->
+    <div class="step-panel" id="panel-3">
+      <h2>Step 3: Free Depop Print vs. PickList Pro</h2>
+      <p class="panel-desc">Preview how your daily pick list looks on iPhone and Android. Keep printable Depop pick lists free forever, or unlock PickList Pro once for mobile sync and Nifty.ai multi-channel support.</p>
+
+      <div class="step1-side-grid">
+        <!-- LEFT COLUMN: Clean Floating Phone Mockup -->
+        <div class="side-col-phone">
+          <div class="segmented-control phone-switcher">
+            <button type="button" class="segment-btn active" id="tabDemoApple" data-switch-demo="apple">
+              <img src="images/apple-reminders-icon.png" alt="" class="dest-icon-img" width="16" height="16">
+              <span>Apple Reminders</span>
+            </button>
+            <button type="button" class="segment-btn" id="tabDemoGoogle" data-switch-demo="google">
+              <img src="images/google-tasks-icon.svg" alt="" class="dest-icon-img" width="16" height="16">
+              <span>Google Tasks</span>
+            </button>
+          </div>
+
+          <div class="phone-viewport-stage">
+            <div id="demoAppleContainer">
+              <div class="iphone-device-wrapper">
+                <div class="iphone-mockup-viewport">
+                  <img src="images/iphone-mockup-reminders.png?v=2" alt="iPhone Apple Reminders Pull List Widget" class="iphone-mockup-bg">
+                  <div class="iphone-widget-interactive-overlay checklist-mock" id="checklist-mock-apple">
+                    <div class="widget-live-header">
+                      <div class="widget-header-left">
+                        <span class="widget-count-number" id="widget-count-apple">6</span>
+                        <span class="widget-title-text">Daily Pull List</span>
+                      </div>
+                      <div class="widget-header-right">
+                        <span class="mock-counter-pill" id="mock-counter-apple">6 left</span>
+                        <button type="button" class="btn-mock-reset" id="btn-reset-apple" data-platform="apple" title="Reset checklist">↺</button>
+                      </div>
+                    </div>
+                    <div class="widget-live-list">
+                      <div class="mock-item" data-platform="apple">
+                        <div class="mock-circle">✓</div>
+                        <span class="mock-sku">11053</span>
+                        <span class="mock-text">Metallica Tour T-Shirt (eBay • $45)</span>
+                      </div>
+                      <div class="mock-item" data-platform="apple">
+                        <div class="mock-circle">✓</div>
+                        <span class="mock-sku">10999</span>
+                        <span class="mock-text">Patagonia Fjord Flannel (Posh • $58)</span>
+                      </div>
+                      <div class="mock-item" data-platform="apple">
+                        <div class="mock-circle">✓</div>
+                        <span class="mock-sku">10842</span>
+                        <span class="mock-text">Carhartt Detroit Jacket (Whatnot • $135)</span>
+                      </div>
+                      <div class="mock-item" data-platform="apple">
+                        <div class="mock-circle">✓</div>
+                        <span class="mock-sku" style="background: rgba(52, 199, 89, 0.15); color: #15803d;">B-104</span>
+                        <span class="mock-text">North Face Goretex (Depop • $110)</span>
+                      </div>
+                      <div class="mock-item" data-platform="apple">
+                        <div class="mock-circle">✓</div>
+                        <span class="mock-sku" style="background: rgba(255, 149, 0, 0.15); color: #b45309;">Coats</span>
+                        <span class="mock-text">Handmade Wool Sweater (Etsy • $54)</span>
+                      </div>
+                      <div class="mock-item" data-platform="apple">
+                        <div class="mock-circle">✓</div>
+                        <span class="mock-sku" style="background: rgba(142, 142, 147, 0.15); color: #48484a;">No SKU</span>
+                        <span class="mock-text">Vintage Levi's 501 (Mercari • $38)</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="demoGoogleContainer" style="display: none;">
+              <div class="iphone-device-wrapper">
+                <div class="iphone-mockup-viewport">
+                  <img src="images/iphone-mockup-tasks.png?v=2" alt="iPhone Google Tasks Daily Pull List" class="iphone-mockup-bg">
+                  <div class="iphone-tasks-interactive-overlay checklist-mock" id="checklist-mock-google">
+                    <div class="tasks-live-header">
+                      <div class="tasks-header-title">
+                        <span>📋 Daily Pull List</span>
+                      </div>
+                      <div style="display: flex; align-items: center; gap: 5px;">
+                        <span class="mock-counter-pill google" id="mock-counter-google">6 left</span>
+                        <button type="button" class="btn-mock-reset" id="btn-reset-google" data-platform="google" title="Reset checklist">↺</button>
+                      </div>
+                    </div>
+                    <div class="tasks-live-list">
+                      <div class="mock-item" data-platform="google">
+                        <div class="mock-circle google">✓</div>
+                        <span class="mock-sku">11053</span>
+                        <span class="mock-text">Metallica Tour T-Shirt (eBay • $45)</span>
+                      </div>
+                      <div class="mock-item" data-platform="google">
+                        <div class="mock-circle google">✓</div>
+                        <span class="mock-sku">10999</span>
+                        <span class="mock-text">Patagonia Fjord Flannel (Posh • $58)</span>
+                      </div>
+                      <div class="mock-item" data-platform="google">
+                        <div class="mock-circle google">✓</div>
+                        <span class="mock-sku">10842</span>
+                        <span class="mock-text">Carhartt Detroit Jacket (Whatnot • $135)</span>
+                      </div>
+                      <div class="mock-item" data-platform="google">
+                        <div class="mock-circle google">✓</div>
+                        <span class="mock-sku" style="background: rgba(52, 199, 89, 0.15); color: #15803d;">B-104</span>
+                        <span class="mock-text">North Face Goretex (Depop • $110)</span>
+                      </div>
+                      <div class="mock-item" data-platform="google">
+                        <div class="mock-circle google">✓</div>
+                        <span class="mock-sku" style="background: rgba(255, 149, 0, 0.15); color: #b45309;">Coats</span>
+                        <span class="mock-text">Handmade Wool Sweater (Etsy • $54)</span>
+                      </div>
+                      <div class="mock-item" data-platform="google">
+                        <div class="mock-circle google">✓</div>
+                        <span class="mock-sku" style="background: rgba(142, 142, 147, 0.15); color: #48484a;">No SKU</span>
+                        <span class="mock-text">Vintage Levi's 501 (Mercari • $38)</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone-tap-hint">
+            Tap any item on the screen to test live checkoff.
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Spacious Minimalist CTA Card -->
+        <div class="side-col-cta">
+          <div class="spacious-cta-card">
+            <span class="badge-deal gold-badge">PickList Pro Lifetime</span>
+
+            <div class="cta-price-display" id="displayPrice">
+              $29.99 <span class="price-period">one-time flat fee</span>
+            </div>
+
+            <p class="cta-price-tagline">
+              Pay once, use forever. Zero monthly fees for mobile Reminders &amp; Tasks sync across Depop and all 6 Nifty marketplaces.
+            </p>
+
+            <div id="paymentSuccessBox" class="payment-success-card" style="display: none;">
+              <div class="paid-active-badge">
+                <span class="paid-badge-icon">✓</span> PickList Pro Active
+              </div>
+              <div class="paid-email-text" id="paidUserEmailText">
+                License verified. Mobile sync and Nifty.ai multi-channel features unlocked!
+              </div>
+            </div>
+
+            <div class="cta-btn-wrapper">
+              <button type="button" class="btn-primary btn-unlock-spacious" id="btnExtPayCheckout">
+                <span>⚡ Unlock PickList Pro</span>
+                <span id="btnPriceTag">($29.99)</span>
+              </button>
+              <button type="button" class="btn-primary btn-continue-step2 btn-hidden" id="btnContinueToStep2" style="display: none !important;">
+                <span>Set Up Apple Reminders / Google Tasks →</span>
+              </button>
+            </div>
+
+            <div class="cta-trust-line" id="checkoutTrustLine">
+              <span>🔒 Secure Stripe Checkout</span>
+              <span>•</span>
+              <span>🛡️ 14-Day Money-Back Guarantee</span>
+            </div>
+
+            <div class="cta-restore-row" id="checkoutRestoreRow">
+              <button type="button" class="btn-restore-link" id="btnExtPayLogin">Already paid? Restore / Log In</button>
+            </div>
+
+            <div class="tier-compare-box">
+              <div style="margin-bottom: 6px;"><strong>Free Forever:</strong> SKU-sorted printable Depop pick lists formatted for 4x6" labels or 8.5x11" paper with hashtag-safe SKU sorting.</div>
+              <div><strong>PickList Pro ($29.99 one-time):</strong> Apple Reminders &amp; Google Tasks mobile sync, Nifty.ai 6-marketplace sync, weekday auto-sync, and completed-item memory. Works with Depop Selling Hub or Nifty.ai.</div>
+            </div>
+
+            <div id="paymentStatusBox" style="display: none;"></div>
+
+            <div class="clean-features-list">
+              <div class="clean-feat-item">
+                <span class="feat-check">✓</span>
+                <span><strong>Works with Depop or Nifty:</strong> No Nifty subscription required for Depop pull lists.</span>
+              </div>
+              <div class="clean-feat-item">
+                <span class="feat-check">✓</span>
+                <span><strong>Mobile Floor Sync:</strong> Apple Reminders &amp; Google Tasks on Mac, PC, iPhone &amp; Android.</span>
+              </div>
+              <div class="clean-feat-item">
+                <span class="feat-check">✓</span>
+                <span><strong>Zero Monthly Fees:</strong> Unlimited pulls and syncs forever.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions-row" style="margin-top: 20px;">
+        <button type="button" class="btn-secondary" data-goto-step="2">← Back to Pull Formats</button>
+        <button type="button" class="btn-primary" id="btnFinishOnboarding" style="background: var(--primary-gradient);">
+          Open Extension &amp; Start Pulling ✓
         </button>
       </div>
     </div>
 
     <!-- Footer -->
     <div class="footer">
-      <span>PickList • Created for high-volume resellers using Nifty</span>
+      <span>PickList • Built for Depop and multi-channel resellers</span>
       <div style="margin-top: 6px;">
         <a href="guide.html" target="_blank" style="font-weight: 600; color: var(--primary);">📖 How It Works Guide</a> • 
         <a href="terms.html" target="_blank" style="color: var(--text-muted);">Terms of Service</a> • 

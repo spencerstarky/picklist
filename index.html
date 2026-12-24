@@ -12,13 +12,13 @@
   </script>
   <meta name="google-site-verification" content="Lgpk_X3Z7FDzuO259oIPhZGVLkzx-bBLkY3KxPYjOBE" />
   <meta name="google-site-verification" content="google2da449855979e6a1" />
-  <title>PickList — Daily Reseller Pull List Automation for Nifty</title>
+  <title>PickList | Automatic Pick Lists for Online Resellers</title>
   <link rel="canonical" href="https://www.getpicklist.com/">
-  <meta name="description" content="Automatic order pull lists synced directly into Apple Reminders & Google Tasks. Automatically sequences sold items by rack & bin from eBay, Poshmark, Mercari & Depop.">
+  <meta name="description" content="Automatic SKU-sorted pick lists for online resellers. Print free Depop pick lists or sync orders across eBay, Poshmark, Mercari, Depop, Etsy, and Whatnot to Apple Reminders and Google Tasks.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.getpicklist.com/">
-  <meta property="og:title" content="PickList — Automatic Order Pull Lists for Nifty">
-  <meta property="og:description" content="Automatic order pull lists synced directly into Apple Reminders & Google Tasks.">
+  <meta property="og:title" content="PickList | Automatic Pick Lists for Online Resellers">
+  <meta property="og:description" content="Automatic SKU-sorted pick lists synced to Apple Reminders, Google Tasks, or printable pick lists.">
   <meta property="og:image" content="https://www.getpicklist.com/icons/screenshot-devices-1280x800.png">
   <link rel="icon" type="image/png" href="icons/icon48.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1667,6 +1667,439 @@
       margin-bottom: 10px;
     }
 
+    /* Interactive 2-Tab Browser Switcher & Depop Selling Hub Mockup */
+    .chrome-tab {
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .chrome-tab:not(.active) {
+      background: #cbd5e1;
+      color: #475569;
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    .chrome-tab:not(.active):hover {
+      background: #dbe4ef;
+      color: #0f172a;
+    }
+
+    .chrome-tab-icon {
+      width: 14px;
+      height: 14px;
+      object-fit: contain;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .depop-hub-layout {
+      flex: 1;
+      min-width: 0;
+      background: #ffffff;
+      padding: 24px 28px 32px;
+      text-align: left;
+      width: 100%;
+    }
+
+    .depop-hub-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-right: 340px;
+    }
+
+    .depop-hub-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: #111111;
+      letter-spacing: -0.02em;
+    }
+
+    .depop-filter-pills {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .depop-filter-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #d4d4d8;
+      color: #3f3f46;
+      background: #ffffff;
+    }
+
+    .depop-filter-pill.active {
+      background: #111111;
+      color: #ffffff;
+      border-color: #111111;
+    }
+
+    .depop-orders-list {
+      border-top: 1px solid #e4e4e7;
+      max-width: 580px;
+    }
+
+    .depop-order-row {
+      display: grid;
+      grid-template-columns: 44px 1.6fr 0.7fr 0.9fr 0.7fr;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 4px;
+      border-bottom: 1px solid #e4e4e7;
+      font-size: 11.5px;
+      color: #18181b;
+    }
+
+    .depop-thumb-mock {
+      width: 40px;
+      height: 40px;
+      border-radius: 5px;
+      background: #f4f4f5;
+      border: 1px solid #e4e4e7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .depop-order-buyer strong {
+      display: block;
+      font-size: 12px;
+      color: #111111;
+    }
+
+    .depop-order-buyer span {
+      font-size: 10.5px;
+      color: #71717a;
+    }
+
+    .depop-order-ship {
+      font-weight: 600;
+      color: #111111;
+    }
+
+    .depop-order-price {
+      font-weight: 700;
+      color: #111111;
+    }
+
+    .sim-source-icon {
+      width: 14px;
+      height: 14px;
+      object-fit: contain;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .popup-print-btn {
+      width: 100%;
+      background: #ffffff;
+      color: #1d1d1f;
+      border: 1px solid #d1d1d6;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+      margin-bottom: 8px;
+    }
+
+    .popup-print-btn:hover {
+      border-color: #0071e3;
+      color: #0071e3;
+      background: #f8fafc;
+    }
+
+    .popup-print-btn.is-primary-free {
+      background: linear-gradient(180deg, #0077ed 0%, #0071e3 100%);
+      color: #ffffff;
+      border-color: #0071e3;
+      box-shadow: 0 2px 6px rgba(0, 113, 227, 0.28);
+    }
+
+    .popup-print-btn.is-primary-free:hover {
+      color: #ffffff;
+      filter: brightness(1.05);
+    }
+
+    .popup-sync-btn.is-secondary-pro {
+      background: #f8fafc;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      box-shadow: none;
+      font-size: 12px;
+      padding: 8px 10px;
+    }
+
+    .popup-sync-btn.is-secondary-pro:hover {
+      background: #eff6ff;
+      border-color: #0071e3;
+      color: #0071e3;
+    }
+
+    /* 4x6 Thermal + Letter Pull Sheet Visual Stage */
+    .pull-sheet-dual-stage {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 18px;
+      padding: 26px 20px;
+      background: linear-gradient(180deg, #f1f5f9 0%, #e2e8f0 100%);
+      width: 100%;
+    }
+
+    .mock-letter-sheet {
+      flex: 1;
+      max-width: 240px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 14px 12px;
+      box-shadow: 0 12px 24px rgba(15, 23, 42, 0.12);
+      text-align: left;
+      transform: rotate(-1.5deg);
+    }
+
+    .mock-thermal-sheet {
+      width: 205px;
+      flex-shrink: 0;
+      background: #ffffff;
+      border: 1.5px solid #18181b;
+      border-radius: 6px;
+      padding: 11px 10px;
+      box-shadow: 0 16px 32px rgba(15, 23, 42, 0.18);
+      text-align: left;
+      transform: rotate(1.5deg);
+    }
+
+    .mock-sheet-cap {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1.5px solid #111111;
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #111111;
+    }
+
+    .mock-sheet-cap span {
+      font-weight: 500;
+      font-size: 8.5px;
+      color: #52525b;
+    }
+
+    .mock-sheet-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 5px 0;
+      border-bottom: 1px solid #e4e4e7;
+      font-size: 9px;
+      color: #111111;
+      line-height: 1.25;
+    }
+
+    .mock-sheet-row:last-child {
+      border-bottom: none;
+    }
+
+    .mock-cb {
+      width: 10px;
+      height: 10px;
+      border: 1.25px solid #111111;
+      border-radius: 2px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .mock-sku-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 7.5px;
+      font-weight: 800;
+      border: 1px solid #111111;
+      border-radius: 2px;
+      padding: 0 3px;
+      margin-right: 3px;
+    }
+
+    .mock-sheet-label-pill {
+      display: block;
+      text-align: center;
+      margin-top: 8px;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #475569;
+    }
+
+    /* Free vs Pro Pricing Section */
+    .pricing-section {
+      margin: 0 0 68px;
+      scroll-margin-top: 96px;
+    }
+
+    .pricing-header {
+      text-align: center;
+      max-width: 620px;
+      margin: 0 auto 30px;
+    }
+
+    .pricing-header h2 {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+
+    .pricing-header p {
+      font-size: 15.5px;
+      color: var(--text-secondary);
+    }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .pricing-card {
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 26px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-md);
+    }
+
+    .pricing-card.pro {
+      border-color: #0071e3;
+      background: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
+      box-shadow: 0 12px 28px rgba(0, 113, 227, 0.12);
+    }
+
+    .pricing-badge {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .pricing-badge.free {
+      background: #d1fae5;
+      color: #065f46;
+    }
+
+    .pricing-badge.pro {
+      background: rgba(0, 113, 227, 0.12);
+      color: #0071e3;
+    }
+
+    .pricing-card h3 {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .pricing-amount {
+      font-size: 36px;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.025em;
+      margin-bottom: 6px;
+    }
+
+    .pricing-amount span {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .pricing-desc {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .pricing-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 24px;
+      flex: 1;
+    }
+
+    .pricing-features li {
+      font-size: 13.5px;
+      color: var(--text-main);
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      line-height: 1.45;
+    }
+
+    .pricing-features .pcheck {
+      color: #10b981;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .pricing-cta {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: all 0.18s ease;
+    }
+
+    .pricing-cta.free {
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    .pricing-cta.free:hover {
+      background: #1e293b;
+      transform: translateY(-1px);
+    }
+
+    .pricing-cta.pro {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 113, 227, 0.3);
+    }
+
+    .pricing-cta.pro:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
     .partner-deal-content {
       display: flex;
       align-items: center;
@@ -1860,9 +2293,26 @@
         align-items: center;
       }
 
-      /* Hide the desktop-only multi-column Nifty dashboard so it never causes horizontal scroll or huge empty space */
-      .nifty-app-layout {
-        display: none;
+      /* Hide desktop-only dashboards on mobile so popup card stays centered */
+      .nifty-app-layout,
+      .depop-hub-layout {
+        display: none !important;
+      }
+
+      .pull-sheet-dual-stage {
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .mock-letter-sheet,
+      .mock-thermal-sheet {
+        transform: none;
+        width: 100%;
+        max-width: 280px;
+      }
+
+      .pricing-grid {
+        grid-template-columns: 1fr;
       }
 
       /* Present the PickList extension dropdown card as the mobile centerpiece */
@@ -2125,6 +2575,7 @@
         <span>PickList</span>
       </a>
       <div class="nav-links">
+        <a href="#pricing" class="nav-link">Pricing</a>
         <a href="#video-demo" class="nav-link">Video Demo</a>
         <a href="#how-it-works" class="nav-link">Workflow</a>
         <a href="/blog" class="nav-link">Blog</a>
@@ -2139,9 +2590,9 @@
 
     <!-- Hero Section -->
     <section class="hero">
-      <h1>Automatic Pick Lists.<br><span class="gradient-text">Sent to Apple Reminders & Google Tasks.</span></h1>
+      <h1>Automatic Pick Lists.<br><span class="gradient-text">Sent to Apple Reminders &amp; Google Tasks.</span></h1>
       <p>
-        PickList connects directly with your active Nifty session, sorts your multi-channel sales across <strong>eBay, Poshmark, Mercari, Depop, Etsy, and Whatnot</strong> by warehouse location, and delivers an optimized walking path for your inventory.
+        PickList connects directly with your online sales platforms, sorts your orders across <strong>eBay, Poshmark, Mercari, Depop, Etsy, and Whatnot</strong> by warehouse location, and delivers an optimized walking path in Apple Reminders, Google Tasks, or a printable pick list.
       </p>
       <div class="hero-actions">
         <a href="https://chromewebstore.google.com/detail/picklist-daily-order-pull/jlhnaekhelojnpfiigjjmjhdchjkfndi" target="_blank" class="btn-hero" id="heroInstallBtn">
@@ -2165,9 +2616,14 @@
             <span class="control-dot max"></span>
           </div>
           <div class="chrome-tabs-row">
-            <div class="chrome-tab active">
-              <span class="tab-favicon">🏷️</span>
+            <div class="chrome-tab active" id="sim-browser-tab-nifty" role="button" tabindex="0">
+              <img src="src/images/nifty-icon.png" alt="" class="chrome-tab-icon" width="14" height="14">
               <span class="tab-title">Nifty • Dashboard</span>
+              <span class="tab-close">×</span>
+            </div>
+            <div class="chrome-tab" id="sim-browser-tab-depop" role="button" tabindex="0">
+              <img src="src/images/depop-icon.svg" alt="" class="chrome-tab-icon" width="14" height="14">
+              <span class="tab-title">Depop • Selling Hub</span>
               <span class="tab-close">×</span>
             </div>
           </div>
@@ -2183,7 +2639,7 @@
 
           <div class="chrome-url-box">
             <span class="url-lock">🔒</span>
-            <span class="url-text">app.nifty.ai/dashboard</span>
+            <span class="url-text" id="sim-url-text">app.nifty.ai/dashboard</span>
             <span class="url-star">☆</span>
           </div>
 
@@ -2192,7 +2648,7 @@
 
             <!-- THE INTERACTIVE EXTENSION ICON BUTTON -->
             <div class="ext-btn-wrapper">
-              <button class="chrome-ext-btn active" id="sim-ext-trigger" title="PickList : Daily Order Pulls for Nifty">
+              <button class="chrome-ext-btn active" id="sim-ext-trigger" title="PickList: Daily Order Pulls for Depop &amp; Nifty">
                 <img src="icons/icon48.png" alt="PickList" class="sim-ext-icon">
                 <span class="sim-ext-active-dot"></span>
               </button>
@@ -2206,11 +2662,76 @@
           </div>
         </div>
 
-        <!-- Browser Main Body Viewport (Real Nifty Dashboard + Extension Dropdown Overlay) -->
+        <!-- Browser Main Body Viewport (Interactive Nifty Dashboard OR Depop Selling Hub + Extension Dropdown Overlay) -->
         <div class="browser-viewport" id="browser-viewport">
-          
+
+          <!-- Depop Selling Hub Mockup View (Placeholder Demo Orders) -->
+          <div class="depop-hub-layout" id="sim-depop-view" style="display: none;">
+            <div class="depop-hub-head">
+              <span class="depop-hub-title">Sold</span>
+            </div>
+            <div class="depop-filter-pills">
+              <span class="depop-filter-pill active">All</span>
+              <span class="depop-filter-pill">To ship (5)</span>
+              <span class="depop-filter-pill">In transit</span>
+              <span class="depop-filter-pill">Completed</span>
+            </div>
+            <div class="depop-orders-list">
+              <div class="depop-order-row">
+                <div class="depop-thumb-mock">👕</div>
+                <div class="depop-order-buyer">
+                  <strong>1 item sold to @vintage_alex</strong>
+                  <span>Vintage Nike Graphic Tee (L)</span>
+                </div>
+                <span>USPS</span>
+                <span class="depop-order-ship">To ship</span>
+                <span class="depop-order-price">$24.00</span>
+              </div>
+              <div class="depop-order-row">
+                <div class="depop-thumb-mock">🧥</div>
+                <div class="depop-order-buyer">
+                  <strong>1 item sold to @retro_sam</strong>
+                  <span>Patagonia Snap-T Fleece Pullover (M)</span>
+                </div>
+                <span>USPS</span>
+                <span class="depop-order-ship">To ship</span>
+                <span class="depop-order-price">$62.00</span>
+              </div>
+              <div class="depop-order-row">
+                <div class="depop-thumb-mock">👔</div>
+                <div class="depop-order-buyer">
+                  <strong>1 item sold to @closet_maya</strong>
+                  <span>Ralph Lauren Striped Rugby Polo (M)</span>
+                </div>
+                <span>USPS</span>
+                <span class="depop-order-ship">To ship</span>
+                <span class="depop-order-price">$32.00</span>
+              </div>
+              <div class="depop-order-row">
+                <div class="depop-thumb-mock">🦺</div>
+                <div class="depop-order-buyer">
+                  <strong>1 item sold to @thrift_jordan</strong>
+                  <span>Carhartt Detroit Work Jacket (L)</span>
+                </div>
+                <span>USPS</span>
+                <span class="depop-order-ship">To ship</span>
+                <span class="depop-order-price">$95.00</span>
+              </div>
+              <div class="depop-order-row">
+                <div class="depop-thumb-mock">👖</div>
+                <div class="depop-order-buyer">
+                  <strong>1 item sold to @style_taylor</strong>
+                  <span>Levi's 501 Straight Leg Jeans (32x30)</span>
+                </div>
+                <span>USPS</span>
+                <span class="depop-order-ship">To ship</span>
+                <span class="depop-order-price">$44.00</span>
+              </div>
+            </div>
+          </div>
+
           <!-- Native Retina-Crisp Nifty Dashboard Reconstructed Webpage -->
-          <div class="nifty-app-layout">
+          <div class="nifty-app-layout" id="sim-nifty-view">
             <!-- Left Navigation Sidebar -->
             <aside class="nifty-sidebar">
               <div class="nifty-sidebar-brand">
@@ -2410,7 +2931,7 @@
             </main>
           </div>
 
-          <!-- THE SIMULATED EXTENSION POPUP DROPDOWN (Matches User Screenshot) -->
+          <!-- THE SIMULATED EXTENSION POPUP DROPDOWN (Matches v1.2.0 Extension UI) -->
           <div class="sim-popup-dropdown open" id="sim-popup-dropdown">
             <!-- Window header -->
             <div class="popup-win-header">
@@ -2418,16 +2939,30 @@
                 <img src="icons/icon48.png" alt="PickList" class="popup-mini-icon">
                 <h4>PickList</h4>
               </div>
-              <span class="popup-ver-badge">v1.0.0</span>
+              <span class="popup-ver-badge">v1.2.0</span>
             </div>
 
-            <!-- Segmented Control Tabs -->
+            <!-- Source Switcher (Nifty.ai vs Depop) -->
             <div class="popup-segmented-tabs">
-              <button class="sim-tab-btn active" id="sim-tab-apple">
-                <span>🍎</span> Apple Reminders
+              <button type="button" class="sim-tab-btn active" id="sim-source-nifty">
+                <img src="src/images/nifty-icon.png" alt="" class="sim-source-icon" width="14" height="14">
+                <span>Nifty.ai</span>
               </button>
-              <button class="sim-tab-btn" id="sim-tab-google">
-                <span>📋</span> Google Tasks
+              <button type="button" class="sim-tab-btn" id="sim-source-depop">
+                <img src="src/images/depop-icon.svg" alt="" class="sim-source-icon" width="14" height="14">
+                <span>Depop</span>
+              </button>
+            </div>
+
+            <!-- Destination Control Tabs -->
+            <div class="popup-segmented-tabs">
+              <button type="button" class="sim-tab-btn active" id="sim-tab-apple">
+                <img src="src/images/apple-reminders-icon.png" alt="" class="sim-source-icon" width="14" height="14">
+                <span>Apple Reminders</span>
+              </button>
+              <button type="button" class="sim-tab-btn" id="sim-tab-google">
+                <img src="src/images/google-tasks-icon.svg" alt="" class="sim-source-icon" width="14" height="14">
+                <span>Google Tasks</span>
               </button>
             </div>
 
@@ -2435,7 +2970,7 @@
             <div class="popup-status-row">
               <div class="popup-status-badge">
                 <span class="status-dot green"></span>
-                <span>Nifty Active</span>
+                <span id="sim-source-status-text">Nifty Active</span>
               </div>
               <div class="popup-status-badge">
                 <span class="status-dot green"></span>
@@ -2443,8 +2978,8 @@
               </div>
             </div>
 
-            <!-- Filter Card -->
-            <div class="popup-card-filter">
+            <!-- Filter Card (shown when Nifty is selected) -->
+            <div class="popup-card-filter" id="sim-filter-card">
               <div class="filter-header-line">
                 <span class="filter-label">PULL ORDERS SOLD IN:</span>
                 <span class="filter-mini-pill" id="sim-filter-pill">Since Sync</span>
@@ -2461,10 +2996,16 @@
               </div>
             </div>
 
-            <!-- Primary Sync Action Button -->
-            <button class="popup-sync-btn" id="sim-sync-btn">
+            <!-- Sync Action Button (Pro) -->
+            <button type="button" class="popup-sync-btn" id="sim-sync-btn">
               <span id="sim-sync-icon">⚡</span>
               <span id="sim-sync-text">Sync Pull List Now</span>
+            </button>
+
+            <!-- Print Pick List Button (Free on Depop) -->
+            <button type="button" class="popup-print-btn" id="sim-print-btn">
+              <span>🖨️</span>
+              <span id="sim-print-text">Print Pick List (16)</span>
             </button>
 
             <!-- Status Bar Banner -->
@@ -2493,11 +3034,11 @@
 
     <!-- Nifty Affiliate Partner Banner -->
     <section class="partner-deal-banner">
-      <div class="partner-deal-badge">Special Partner Deal</div>
+      <div class="partner-deal-badge">Grow Beyond Depop · Partner Deal</div>
       <div class="partner-deal-content">
         <div class="partner-deal-text">
-          <h3>Active Nifty Subscription Required</h3>
-          <p>PickList connects to your active Nifty subscription to pull sales across all marketplaces. Use our official partner discount code <strong>SOURCEDANDSOLD</strong> when signing up.</p>
+          <h3>Selling Beyond Depop? Combine All 6 Marketplaces with Nifty</h3>
+          <p>PickList works standalone on Depop Selling Hub with zero extra subscriptions. When you are ready to cross-list to eBay, Poshmark, Mercari, Etsy, and Whatnot with private SKUs buyers never see, use partner code <strong>SOURCEDANDSOLD</strong> on Nifty.</p>
           <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.9); border: 1px dashed #059669; border-radius: 7px; padding: 5px 12px; margin-top: 8px;">
             <span style="font-size: 11px; font-weight: 700; color: #065f46; text-transform: uppercase;">Promo Code:</span>
             <span style="font-family: monospace; font-weight: 800; color: #047857; font-size: 13px;">SOURCEDANDSOLD</span>
@@ -2505,7 +3046,7 @@
           </div>
         </div>
         <a href="https://nifty.ai/?referral=SOURCEDANDSOLD" target="_blank" class="btn-partner-deal">
-          <span>Get Nifty (Partner Offer)</span>
+          <span>Try Nifty (Partner Offer)</span>
           <span>→</span>
         </a>
       </div>
@@ -2516,7 +3057,7 @@
       <div class="video-section-header">
         <div class="video-section-badge">📺 Official 4-Minute Walkthrough</div>
         <h2>See PickList In Action</h2>
-        <p>Watch how PickList retrieves paid orders from Nifty, sequences items descending by warehouse SKU, and syncs directly into Apple Reminders & Google Tasks.</p>
+        <p>Watch how PickList pulls paid orders, sorts items by warehouse SKU, and sends checklists into Apple Reminders &amp; Google Tasks, plus free printable pick lists for Depop.</p>
       </div>
 
       <div class="video-player-card">
@@ -2551,8 +3092,8 @@
           <div class="workflow-icon-badge blue">⚡</div>
           <span class="workflow-step-tag">STEP 01</span>
         </div>
-        <h3>1-Click Nifty Sync</h3>
-        <p>Instantly pull today's paid multi-channel sales across eBay, Poshmark, Mercari & Etsy in seconds.</p>
+        <h3>1-Click Depop or Nifty Pull</h3>
+        <p>Pull unshipped orders directly from Depop Selling Hub, or combine 6 marketplaces at once through Nifty.ai.</p>
       </div>
 
       <div class="workflow-card">
@@ -2560,22 +3101,119 @@
           <div class="workflow-icon-badge emerald">🧭</div>
           <span class="workflow-step-tag">STEP 02</span>
         </div>
-        <h3>Smart SKU Sequencing</h3>
-        <p>Orders are automatically sorted into an optimized, continuous walking path across numeric racks and bins.</p>
+        <h3>Smart SKU &amp; Bin Sorting</h3>
+        <p>Items sort automatically into numeric racks, storage bins, and unsorted items, with hashtag protection on Depop.</p>
       </div>
 
       <div class="workflow-card">
         <div class="workflow-card-top">
-          <div class="workflow-icon-badge purple">📱</div>
+          <div class="workflow-icon-badge purple">🖨️</div>
           <span class="workflow-step-tag">STEP 03</span>
         </div>
-        <h3>Mobile Floor Pulling</h3>
-        <p>Check off physical items hands-free with tactile haptics directly on your iPhone, iPad, or Apple Watch.</p>
+        <h3>Printable Pick Lists or Mobile Sync</h3>
+        <p>Generate free printable Depop pick lists in one click, or sync Pro checklists to Apple Reminders &amp; Google Tasks.</p>
       </div>
     </section>
 
     <!-- Alternating Story Sections -->
     <div class="story-section">
+
+      <!-- Story Row 0: Printable SKU-Sorted Pick Lists -->
+      <div class="story-row reverse" id="print-pull-sheets">
+        <div class="story-copy">
+          <span class="story-tag">🖨️ Free on Depop · Printable Pick Lists</span>
+          <h2>Printable SKU-Sorted Pick Lists in One Click</h2>
+          <p class="lead-p">
+            Prefer a physical sheet at your packing table? Generate clean, SKU-sorted printable pick lists straight from your unshipped orders, formatted for either 4x6" shipping labels or standard 8.5x11" paper.
+          </p>
+
+          <ul class="story-features">
+            <li class="story-feature-item">
+              <div class="feature-icon-badge">🧭</div>
+              <div class="feature-text-block">
+                <strong>Sorted by Rack, Bin &amp; SKU</strong>
+                <p>Items are automatically organized in walking order, with hashtag-safe SKU detection for Depop listings.</p>
+              </div>
+            </li>
+            <li class="story-feature-item">
+              <div class="feature-icon-badge">📏</div>
+              <div class="feature-text-block">
+                <strong>Fits Thermal Labels or Standard Paper</strong>
+                <p>Export crisp PDFs sized for 4x6" portrait labels, 6x4" landscape labels, or 8.5x11" letter sheets.</p>
+              </div>
+            </li>
+            <li class="story-feature-item">
+              <div class="feature-icon-badge">🖼️</div>
+              <div class="feature-text-block">
+                <strong>Item Photos, Checkboxes &amp; Buyer Handles</strong>
+                <p>Toggle listing thumbnails on or off so you can verify every item at a glance while pulling and packing.</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="story-visual">
+          <div class="visual-stage" style="padding: 0; overflow: hidden;">
+            <div class="pull-sheet-dual-stage">
+              <div class="mock-letter-sheet" aria-label="8.5 by 11 inch printable pick list preview">
+                <div class="mock-sheet-cap">
+                  <strong>Daily Pick List</strong>
+                  <span>8.5x11" Letter · 5 items</span>
+                </div>
+                <div class="mock-sheet-row">
+                  <span class="mock-cb"></span>
+                  <div><span class="mock-sku-tag">SKU 1042</span><strong>Vintage Nike Graphic Tee</strong></div>
+                </div>
+                <div class="mock-sheet-row">
+                  <span class="mock-cb"></span>
+                  <div><span class="mock-sku-tag">BIN A4</span><strong>Patagonia Snap-T Fleece</strong></div>
+                </div>
+                <div class="mock-sheet-row">
+                  <span class="mock-cb"></span>
+                  <div><span class="mock-sku-tag">BIN B2</span><strong>Ralph Lauren Rugby Polo</strong></div>
+                </div>
+                <div class="mock-sheet-row">
+                  <span class="mock-cb"></span>
+                  <div><span class="mock-sku-tag">NO SKU</span><strong>Carhartt Detroit Jacket</strong></div>
+                </div>
+                <span class="mock-sheet-label-pill">Standard Sheet (8.5x11")</span>
+              </div>
+
+              <div class="mock-thermal-sheet" aria-label="4 by 6 inch printable pick list preview">
+                <div class="mock-sheet-cap">
+                  <strong>PickList</strong>
+                  <span>Depop · 4x6"</span>
+                </div>
+                <div class="mock-sheet-row">
+                  <span class="mock-cb"></span>
+                  <div>
+                    <div><span class="mock-sku-tag">SKU 1042</span><strong>DEPOP</strong></div>
+                    <div>Vintage Nike Graphic Tee</div>
+                    <div style="color:#52525b;font-size:8px;">@vintage_alex · $24.00</div>
+                  </div>
+                </div>
+                <div class="mock-sheet-row">
+                  <span class="mock-cb"></span>
+                  <div>
+                    <div><span class="mock-sku-tag">BIN A4</span><strong>DEPOP</strong></div>
+                    <div>Patagonia Snap-T Fleece</div>
+                    <div style="color:#52525b;font-size:8px;">@retro_sam · $62.00</div>
+                  </div>
+                </div>
+                <div class="mock-sheet-row">
+                  <span class="mock-cb"></span>
+                  <div>
+                    <div><span class="mock-sku-tag">NO SKU</span><strong>DEPOP</strong></div>
+                    <div>Carhartt Detroit Jacket</div>
+                    <div style="color:#52525b;font-size:8px;">@thrift_jordan · $95.00</div>
+                  </div>
+                </div>
+                <span class="mock-sheet-label-pill">Shipping Label (4x6")</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <!-- Story Row 1: Mobile Widgets (Copy Left, Visual Right) -->
       <div class="story-row" id="mobile-widgets">
@@ -2842,11 +3480,49 @@
 
     </div>
 
+    <!-- Free vs. Pro Pricing Section -->
+    <section class="pricing-section" id="pricing">
+      <div class="pricing-header">
+        <h2>Simple Pricing. Zero Monthly Fees.</h2>
+        <p>Start free with printable Depop pick lists. Upgrade once when you want mobile checklists or Nifty multi-channel sync.</p>
+      </div>
+      <div class="pricing-grid">
+        <div class="pricing-card">
+          <span class="pricing-badge free">Free Forever</span>
+          <h3>Depop Printable Pick Lists</h3>
+          <div class="pricing-amount">$0 <span>forever</span></div>
+          <p class="pricing-desc">Everything a Depop-only seller needs to pull and pack orders fast with no extra subscriptions.</p>
+          <ul class="pricing-features">
+            <li><span class="pcheck">✓</span><span>Unlimited Depop Selling Hub order pulls</span></li>
+            <li><span class="pcheck">✓</span><span>SKU-sorted printable pick lists for 4x6" labels or 8.5x11" paper</span></li>
+            <li><span class="pcheck">✓</span><span>Item photos, checkboxes, and buyer handles included</span></li>
+            <li><span class="pcheck">✓</span><span>Hashtag-safe SKU detection (#y2k and #501 ignored)</span></li>
+          </ul>
+          <a href="https://chromewebstore.google.com/detail/picklist-daily-order-pull/jlhnaekhelojnpfiigjjmjhdchjkfndi" target="_blank" rel="noopener" class="pricing-cta free">Add to Chrome Free</a>
+        </div>
+
+        <div class="pricing-card pro">
+          <span class="pricing-badge pro">Lifetime License</span>
+          <h3>PickList Pro</h3>
+          <div class="pricing-amount">$29.99 <span>one-time</span></div>
+          <p class="pricing-desc">Pay once for hands-free mobile picking and full 6-marketplace Nifty.ai support.</p>
+          <ul class="pricing-features">
+            <li><span class="pcheck">✓</span><span>Everything in Free Depop Printable Pick Lists</span></li>
+            <li><span class="pcheck">✓</span><span>Apple Reminders &amp; Google Tasks mobile sync (Depop &amp; Nifty)</span></li>
+            <li><span class="pcheck">✓</span><span>Nifty.ai 6-marketplace sync (eBay, Poshmark, Mercari, Depop, Etsy, Whatnot)</span></li>
+            <li><span class="pcheck">✓</span><span>Completed-item memory so pulled orders never come back</span></li>
+            <li><span class="pcheck">✓</span><span>Configurable weekday auto-sync + 14-day refund guarantee</span></li>
+          </ul>
+          <a href="/src/onboarding.html#step-3" class="pricing-cta pro">Unlock PickList Pro ($29.99) →</a>
+        </div>
+      </div>
+    </section>
+
     <!-- Bottom CTA Card -->
     <section class="cta-card">
       <h2>Ready to Streamline Order Picking?</h2>
       <p>
-        Install the extension, link your preferred task app in 60 seconds, and pull tomorrow morning's orders in one single pass.
+        Add PickList to Chrome, print your first Depop pick list free, or sync tomorrow morning's orders to Apple Reminders or Google Tasks in one pass.
       </p>
       <a href="https://chromewebstore.google.com/detail/picklist-daily-order-pull/jlhnaekhelojnpfiigjjmjhdchjkfndi" target="_blank" class="btn-hero" id="bottomInstallBtn" style="background: var(--accent); box-shadow: 0 4px 14px rgba(0, 113, 227, 0.5);">
         <span>⚡ Add to Chrome</span>
@@ -2855,7 +3531,7 @@
 
     <!-- Footer -->
     <footer>
-      <p>PickList is an independent tool built for high-volume resellers using Nifty. Not affiliated with or endorsed by Nifty, Apple Inc., or Google LLC.</p>
+      <p>PickList is an independent tool built for Depop and multi-channel resellers. Not affiliated with or endorsed by Depop, Nifty, Apple Inc., or Google LLC.</p>
       <div style="margin-top: 10px; font-size: 12px; color: var(--text-muted); display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;">
         <a href="/blog" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Blog</a> •
         <a href="/about" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">About</a> •
@@ -2890,7 +3566,7 @@
               var bottomBtn = document.getElementById("bottomInstallBtn");
               [heroBtn, midBtn, bottomBtn].forEach(function(btn) {
                 if (btn) {
-                  btn.innerHTML = "<span>✓ Extension Installed — Open Setup Wizard</span>";
+                  btn.innerHTML = "<span>✓ Extension Installed · Open Setup Wizard</span>";
                   btn.href = "/onboarding";
                   btn.target = "_self";
                   btn.style.background = "linear-gradient(180deg, #10b981 0%, #059669 100%)";
