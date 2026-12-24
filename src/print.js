@@ -443,7 +443,7 @@
     const pad = 42; // 0.14in at 300 DPI
     const contentW = spec.pxWidth - pad * 2;
     const headerH = isLandscape ? 112 : 122;
-    const rowH = showPhotos ? (isLandscape ? 196 : 212) : (isLandscape ? 156 : 168);
+    const rowH = showPhotos ? (isLandscape ? 200 : 212) : (isLandscape ? 200 : 198);
     const bodyTop = pad + headerH;
     const availableH = spec.pxHeight - bodyTop - pad;
     const itemsPerPage = Math.max(1, Math.floor(availableH / rowH));
@@ -498,7 +498,7 @@
         const item = slice[i];
         const globalIdx = p * itemsPerPage + i;
         const rowY = bodyTop + i * rowH;
-        const textTop = rowY + 20;
+        const textTop = rowY + (isLandscape ? 16 : 18);
 
         // Checkbox
         const checkSize = 44;
@@ -556,7 +556,7 @@
         ctx.font = `600 ${isLandscape ? 33 : 31}px ${sans}`;
         const titleLines = wrapCanvasLines(ctx, String(item.title || "Untitled Item").trim(), textW, 2);
         const titleLineH = isLandscape ? 40 : 38;
-        let curY = textTop + 48;
+        let curY = textTop + 46;
         for (const line of titleLines) {
           ctx.fillText(line, textX, curY);
           curY += titleLineH;
@@ -567,7 +567,7 @@
         if (metaLine) {
           ctx.fillStyle = "#18181b";
           ctx.font = `600 26px ${mono}`;
-          ctx.fillText(truncateText(ctx, metaLine, textW), textX, curY + 4);
+          ctx.fillText(truncateText(ctx, metaLine, textW), textX, curY + 5);
         }
 
         // Row divider (skip after last item on page)
