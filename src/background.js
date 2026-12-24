@@ -1668,12 +1668,13 @@ chrome.alarms.create("dailyPullListSync", { periodInMinutes: 15 });
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === "dailyPullListSync") {
     const {
+      isPaid = false,
       scheduledTime = "8",
       savedLookback = "auto",
       savedCustomHours = 24
-    } = await chrome.storage.local.get(["scheduledTime", "savedLookback", "savedCustomHours"]);
+    } = await chrome.storage.local.get(["isPaid", "scheduledTime", "savedLookback", "savedCustomHours"]);
 
-    if (scheduledTime === "off") return;
+    if (!isPaid || scheduledTime === "off") return;
 
     const targetHour = parseInt(scheduledTime, 10);
     const now = new Date();

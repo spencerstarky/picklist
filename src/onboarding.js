@@ -1062,13 +1062,14 @@ echo "=================================================================="
 
       try {
         let isPaidUser = isReviewer;
+        let data = null;
         if (!isPaidUser) {
           const verifyUrl = (typeof CONFIG !== "undefined" && CONFIG.LICENSE_VERIFY_URL)
             ? CONFIG.LICENSE_VERIFY_URL
             : "https://nifty-pull-list-auth.picklist-auth.workers.dev/api/license/verify";
 
           const resp = await fetch(`${verifyUrl}?email=${encodeURIComponent(email)}`);
-          const data = await resp.json();
+          data = await resp.json();
           if (data && data.paid) isPaidUser = true;
         }
 
@@ -1082,6 +1083,8 @@ echo "=================================================================="
           applyPaidState({ email });
           if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
             await chrome.storage.local.set({ isPaid: true, userEmail: email });
+          } else {
+            sendExtensionMessage({ action: "verifyLicense", email });
           }
           setTimeout(() => {
             if (restoreModal) restoreModal.close();
@@ -1092,7 +1095,7 @@ echo "=================================================================="
             restoreMsgBox.style.display = "block";
             restoreMsgBox.style.background = "#fee2e2";
             restoreMsgBox.style.color = "#991b1b";
-            restoreMsgBox.textContent = data.message || "No paid lifetime license found for this email. Check spelling or purchase a license.";
+            restoreMsgBox.textContent = data?.message || "No paid lifetime license found for this email. Check spelling or purchase a license.";
           }
         }
       } catch (err) {
