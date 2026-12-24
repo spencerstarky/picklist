@@ -7,7 +7,12 @@
   </url>
   <url>
     <loc>https://www.getpicklist.com/blog</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-24</lastmod>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.getpicklist.com/blog/how-to-add-skus-on-depop</loc>
+    <lastmod>2026-12-24</lastmod>
     <priority>0.8</priority>
   </url>
   <url>
@@ -22,12 +27,12 @@
   </url>
   <url>
     <loc>https://www.getpicklist.com/about</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.getpicklist.com/contact</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-24</lastmod>
     <priority>0.6</priority>
   </url>
   <url>
