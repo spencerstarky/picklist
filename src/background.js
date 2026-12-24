@@ -1422,11 +1422,14 @@ chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
           isLoggedInSellingHub
         );
         const depopNeedsRefresh = depopTabs.length > 0 && !depopPing && !depopCookieToken;
-        const depopReady = !depopNeedsRefresh && depopAuthenticated;
+        const depopBridgeReady = Boolean(
+          !depopNeedsRefresh &&
+          (depopPing?.hasAuth || (depopPing?.capturedCount || 0) > 0 || depopCookieToken)
+        );
 
-        if (stored?.lastError) {
+        if (!req.preserveError && stored?.lastError) {
           const errStr = String(stored.lastError);
-          if ((/depop/i.test(errStr) && depopReady) || (/nifty/i.test(errStr) && Boolean(token))) {
+          if ((/depop/i.test(errStr) && depopBridgeReady) || (/nifty/i.test(errStr) && Boolean(token))) {
             await chrome.storage.local.remove("lastError").catch(() => {});
           }
         }
@@ -1437,6 +1440,7 @@ chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
           niftyTabOpen: niftyTabs.length > 0,
           depopAvailable: depopTabs.length > 0 || !!depopCookieToken,
           depopAuthenticated,
+          depopBridgeReady,
           depopIsSellingHub: !!depopPing?.isSellingHub || /\/sellinghub/i.test(firstDepopUrl) || (depopTabs.length === 0 && !!depopCookieToken),
           depopPreviewCount: typeof depopPing?.previewCount === "number" ? depopPing.previewCount : null,
           depopNeedsRefresh,
@@ -1449,6 +1453,7 @@ chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
         sendResponse({
           niftyAvailable: false,
           depopAvailable: false,
+          depopBridgeReady: false,
           depopIsSellingHub: false,
           depopPreviewCount: null,
           activeTabSource: null,

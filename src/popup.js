@@ -151,6 +151,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let lastStatusRes = null;
   let lastKnownCount = 0;
   let lastKnownMatchedSkuCount = null;
+  let statusFromLiveAction = false;
 
   function updateDepopSkuHint() {
     if (!depopSkuHint) return;
@@ -325,16 +326,22 @@ document.addEventListener("DOMContentLoaded", () => {
     const isDepopErr = /depop/i.test(msg);
     const isNiftyErr = /nifty/i.test(msg);
 
-    const depopHealthy = Boolean(lastDetect?.depopAuthenticated && !lastDetect?.depopNeedsRefresh);
+    const depopHealthy = typeof lastDetect?.depopBridgeReady === "boolean"
+      ? lastDetect.depopBridgeReady
+      : Boolean(lastDetect?.depopAuthenticated && !lastDetect?.depopNeedsRefresh);
     const niftyHealthy = Boolean(lastStatusRes?.authenticated);
 
-    const shouldClear =
-      (isDepopErr && (depopHealthy || currentOrderSource === "nifty")) ||
-      (isNiftyErr && (niftyHealthy || currentOrderSource === "depop"));
+    const switchedSource =
+      (isDepopErr && currentOrderSource === "nifty") ||
+      (isNiftyErr && currentOrderSource === "depop");
+    const sourceNowHealthy =
+      !statusFromLiveAction &&
+      ((isDepopErr && depopHealthy) || (isNiftyErr && niftyHealthy));
 
-    if (shouldClear) {
+    if (switchedSource || sourceNowHealthy) {
+      statusFromLiveAction = false;
       resetStatusBox();
-      if ((isDepopErr && depopHealthy) || (isNiftyErr && niftyHealthy)) {
+      if (sourceNowHealthy) {
         chrome.storage.local.remove("lastError");
       }
     }
@@ -637,6 +644,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (statusBox) {
     statusBox.addEventListener("click", () => {
       if (statusBox.classList.contains("error")) {
+        statusFromLiveAction = false;
         statusBox.textContent = "Ready to sync";
         statusBox.className = "status-box";
         statusBox.removeAttribute("title");
@@ -646,7 +654,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Refresh connection indicators and load saved settings
-  function refreshStatus() {
+  function refreshStatus(opts = {}) {
+    const preserveStatusBox = Boolean(opts && opts.preserveStatusBox);
     chrome.storage.local.get(
       ["syncDestination", "savedLookback", "savedCustomHours", "scheduledTime", "sortOrder", "lastSyncTimestamp"],
       (prefs) => {
@@ -706,7 +715,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     );
 
-    chrome.runtime.sendMessage({ action: "detectSources" }, (detect) => {
+    chrome.runtime.sendMessage({ action: "detectSources", preserveError: preserveStatusBox }, (detect) => {
       if (!chrome.runtime.lastError && detect) {
         lastDetect = detect;
         lastKnownCount = detect.cachedItemCount || 0;
@@ -773,20 +782,22 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       // 3. Status display (Error or Last Sync Summary)
-      const storage = res.storage || {};
-      if (storage.lastError) {
-        statusBox.textContent = formatFriendlyError(storage.lastError);
-        statusBox.className = "status-box error";
-        statusBox.title = "Click to dismiss error";
-        clearStaleSourceErrorIfHealthy();
-      } else if (storage.lastSyncTimestamp) {
-        const lastDate = new Date(storage.lastSyncTimestamp);
-        if (!isNaN(lastDate.getTime())) {
-          const count = storage.lastCreatedCount !== undefined ? storage.lastCreatedCount : (storage.lastItemCount || 0);
-          const itemWord = count === 1 ? "item" : "items";
-          statusBox.textContent = `✓ Last synced ${formatTimeDescription(lastDate)} (${count} ${itemWord})`;
-          statusBox.className = "status-box success";
-          statusBox.removeAttribute("title");
+      if (!preserveStatusBox) {
+        const storage = res.storage || {};
+        if (storage.lastError) {
+          statusBox.textContent = formatFriendlyError(storage.lastError);
+          statusBox.className = "status-box error";
+          statusBox.title = "Click to dismiss error";
+          clearStaleSourceErrorIfHealthy();
+        } else if (storage.lastSyncTimestamp) {
+          const lastDate = new Date(storage.lastSyncTimestamp);
+          if (!isNaN(lastDate.getTime())) {
+            const count = storage.lastCreatedCount !== undefined ? storage.lastCreatedCount : (storage.lastItemCount || 0);
+            const itemWord = count === 1 ? "item" : "items";
+            statusBox.textContent = `✓ Last synced ${formatTimeDescription(lastDate)} (${count} ${itemWord})`;
+            statusBox.className = "status-box success";
+            statusBox.removeAttribute("title");
+          }
         }
       }
     });
@@ -825,12 +836,14 @@ document.addEventListener("DOMContentLoaded", () => {
       btnText.textContent = "Sync Pull List Now";
 
       if (chrome.runtime.lastError) {
+        statusFromLiveAction = true;
         statusBox.textContent = formatFriendlyError(chrome.runtime.lastError.message || "Failed to communicate with extension.");
         statusBox.className = "status-box error";
         statusBox.title = "Click to dismiss error";
         return;
       }
 
+      statusFromLiveAction = true;
       if (res && res.success) {
         lastKnownCount = res.count || 0;
         if (typeof res.matchedSkuCount === "number") {
@@ -871,7 +884,7 @@ document.addEventListener("DOMContentLoaded", () => {
         statusBox.title = "Click to dismiss error";
       }
 
-      refreshStatus();
+      refreshStatus({ preserveStatusBox: true });
     });
   });
 
@@ -902,6 +915,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (printIcon) printIcon.textContent = "🖨️";
 
         if (chrome.runtime.lastError) {
+          statusFromLiveAction = true;
           updatePrintButtonLabel(lastKnownCount);
           statusBox.textContent = formatFriendlyError(chrome.runtime.lastError.message || "Failed to prepare pull sheet.");
           statusBox.className = "status-box error";
@@ -910,12 +924,14 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         if (res && res.success) {
+          statusFromLiveAction = true;
           lastKnownCount = res.count || 0;
           updatePrintButtonLabel(lastKnownCount);
           statusBox.textContent = `🖨️ Opened Pull Sheet (${lastKnownCount} item${lastKnownCount === 1 ? "" : "s"})`;
           statusBox.className = "status-box success";
           window.close();
         } else {
+          statusFromLiveAction = true;
           updatePrintButtonLabel(lastKnownCount);
           statusBox.textContent = formatFriendlyError(res?.error || "Failed to generate pull sheet.");
           statusBox.className = "status-box error";
