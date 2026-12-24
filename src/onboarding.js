@@ -555,9 +555,17 @@ document.addEventListener("DOMContentLoaded", () => {
     btnTestBridge.addEventListener("click", () => checkBridge(true));
   }
 
+function safeStorageSet(obj, cb) {
+  if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+    chrome.storage.local.set(obj, cb);
+  } else if (typeof cb === "function") {
+    cb();
+  }
+}
+
   // Handle clicking the official Apple Shortcut install link
   const onInstallClick = () => {
-    chrome.storage.local.set({ shortcutInstalled: true }, () => {
+    safeStorageSet({ shortcutInstalled: true }, () => {
       if (onboardingDotBridge) onboardingDotBridge.className = "dot active";
       if (onboardingTextBridge) onboardingTextBridge.textContent = "Apple Reminders Connected ✓";
       if (onboardingSubBridge) {
@@ -578,7 +586,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Handle confirming shortcut is installed
   if (btnConfirmShortcutInstalled) {
     btnConfirmShortcutInstalled.addEventListener("click", () => {
-      chrome.storage.local.set({ shortcutInstalled: true }, () => {
+      safeStorageSet({ shortcutInstalled: true }, () => {
         if (onboardingDotBridge) onboardingDotBridge.className = "dot active";
         if (onboardingTextBridge) onboardingTextBridge.textContent = "Apple Reminders Connected ✓";
         if (onboardingSubBridge) {
@@ -594,7 +602,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Handle testing shortcut directly
   if (btnTestShortcutDirect) {
     btnTestShortcutDirect.addEventListener("click", () => {
-      chrome.storage.local.set({ shortcutInstalled: true }, () => {
+      safeStorageSet({ shortcutInstalled: true }, () => {
         if (onboardingDotBridge) onboardingDotBridge.className = "dot active";
         if (onboardingTextBridge) onboardingTextBridge.textContent = "Apple Reminders Connected ✓";
         if (onboardingSubBridge) {
@@ -606,11 +614,15 @@ document.addEventListener("DOMContentLoaded", () => {
           navigator.clipboard.writeText(testPayload).catch((e) => console.warn(e));
         }
         const shortcutUrl = `shortcuts://run-shortcut?name=SyncPullList&input=text&text=${encodeURIComponent(testPayload)}`;
-        chrome.tabs.create({ url: shortcutUrl, active: true }, (t) => {
-          if (t && t.id) {
-            setTimeout(() => chrome.tabs.remove(t.id).catch(() => {}), 6000);
-          }
-        });
+        if (typeof chrome !== "undefined" && chrome.tabs && chrome.tabs.create) {
+          chrome.tabs.create({ url: shortcutUrl, active: true }, (t) => {
+            if (t && t.id) {
+              setTimeout(() => chrome.tabs.remove(t.id).catch(() => {}), 6000);
+            }
+          });
+        } else {
+          window.location.href = shortcutUrl;
+        }
         showBridgeAlert("⚡ Dispatched test item to 'SyncPullList'! Click 'Open Shortcuts' in Chrome if prompted.", true);
         checkBridge(true);
       });
@@ -623,7 +635,9 @@ document.addEventListener("DOMContentLoaded", () => {
       try {
         let bridgeCode = "";
         try {
-          const bridgeUrl = chrome.runtime.getURL("src/bridge.py");
+          const bridgeUrl = (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.getURL)
+            ? chrome.runtime.getURL("src/bridge.py")
+            : "bridge.py";
           const resp = await fetch(bridgeUrl);
           if (resp.ok) {
             bridgeCode = await resp.text();
@@ -1099,9 +1113,24 @@ echo "=================================================================="
   const btnFinishOnboarding = document.getElementById("btnFinishOnboarding");
   if (btnFinishOnboarding) {
     btnFinishOnboarding.addEventListener("click", () => {
-      chrome.storage.local.set({ onboardingCompleted: true });
-      alert("🎉 You're all set! Click the PickList icon in your Chrome toolbar anytime to sync.");
-      window.close();
+      if (window.location.protocol === "chrome-extension:" && typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+        chrome.storage.local.set({ onboardingCompleted: true });
+        alert("🎉 You're all set! Click the PickList icon in your Chrome toolbar anytime to sync.");
+        window.close();
+        return;
+      }
+
+      sendExtensionMessage({ action: "checkStatus" }, (res) => {
+        if (res && !res.error) {
+          alert("PickList is installed! Click the PickList icon in your Chrome toolbar (top right) on Depop Selling Hub or Nifty.ai to start pulling orders.");
+        } else {
+          window.open(
+            "https://chromewebstore.google.com/detail/picklist-daily-order-pull/jlhnaekhelojnpfiigjjmjhdchjkfndi",
+            "_blank",
+            "noopener"
+          );
+        }
+      });
     });
   }
 
