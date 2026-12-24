@@ -14,3 +14,6 @@ social-assets/
 .env
 .env.local
 drafts/
+
+# Build artifacts
+*.zip

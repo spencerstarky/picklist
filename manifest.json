@@ -3,8 +3,8 @@
   "name": "PickList : Daily Order Pulls for Nifty",
   "short_name": "PickList",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuO76nK7V/LpUANuNfi6wtqA50TGnj0TM9g5HgbHJiQlRKg6wZx0o5KptcFturxGwWOzTReqXsYwOeO4SnAhW385qznkKmCaFeG5ikY3KVZRqcdEvpJznmFqaHwoSB2tOU26t9b+RGkvaJ74jjFf6mnU8r8eV1PTGl81Ou7VxNIWPmhvLBBOYAQiMQUEFfU/BrmUvRQal47U6eiZ1sYecZCPN+ZDklp2sh3HQYGAgqovtpjyn8XDsP+P4WHY9Ey2+CO4BXw9g5js0sJeFIsB5h7aanaH0SrD+oLFSO9P0Meq5zmMvs2XpFNwmEE2/zWADZ6hJS6MoFVev8E/itxbFjwIDAQAB",
-  "version": "1.0.2",
-  "description": "Automatically retrieves sold orders from Nifty, sorts descending by numeric SKU, and syncs into Apple Reminders & Google Tasks.",
+  "version": "1.2.0",
+  "description": "Pull unshipped Depop & Nifty.ai orders sorted by SKU/bin into printable pick lists, Apple Reminders, or Google Tasks.",
   "permissions": [
     "cookies",
     "alarms",
@@ -17,6 +17,9 @@
     "https://app.nifty.ai/*",
     "https://api.nifty.ai/*",
     "https://*.nifty.ai/*",
+    "https://www.depop.com/*",
+    "https://depop.com/*",
+    "https://*.depop.com/*",
     "http://127.0.0.1:8989/*",
     "http://localhost:8989/*",
     "https://tasks.googleapis.com/*",
@@ -46,6 +49,30 @@
   "background": {
     "service_worker": "src/background.js"
   },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.depop.com/*",
+        "https://depop.com/*"
+      ],
+      "js": [
+        "src/depop-bridge-main.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.depop.com/*",
+        "https://depop.com/*"
+      ],
+      "js": [
+        "src/sku-parser.js",
+        "src/depop-content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
   "action": {
     "default_title": "PickList",
     "default_popup": "src/popup.html",

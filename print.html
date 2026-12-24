@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PickList — Daily Pull Sheet</title>
+  <link rel="icon" type="image/png" href="icons/icon48.png">
+  <style id="dynamicPageStyle">
+    @page {
+      size: letter portrait;
+      margin: 0;
+    }
+  </style>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      background: #f4f4f5;
+      color: #111111;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Sticky Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      padding: 10px 20px;
+      border-bottom: 1px solid #d4d4d8;
+      background: #ffffff;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .toolbar-info {
+      font-size: 12.5px;
+      color: #3f3f46;
+      font-weight: 500;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toolbar-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #3f3f46;
+    }
+
+    .toolbar-select {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #111111;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    .toolbar-select:focus-visible {
+      outline: 2px solid #0071e3;
+      outline-offset: 1px;
+    }
+
+    .toolbar-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #27272a;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toolbar-toggle input {
+      accent-color: #0071e3;
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .btn-print {
+      appearance: none;
+      border: 1px solid #0071e3;
+      background: #0071e3;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background: #0077ed;
+    }
+
+    .btn-print:disabled,
+    .btn-secondary-print:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .btn-secondary-print {
+      appearance: none;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #111111;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-secondary-print:hover {
+      background: #f8fafc;
+      border-color: #94a3b8;
+    }
+
+    .btn-print:focus-visible,
+    .btn-secondary-print:focus-visible {
+      outline: 2px solid #0071e3;
+      outline-offset: 2px;
+    }
+
+    /* Contextual No-SKU FAQ Banner (screen only, never printed) */
+    .sku-faq-banner {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      padding: 8px 16px;
+      background: #eff6ff;
+      border-bottom: 1px solid #bfdbfe;
+      font-size: 12.5px;
+      color: #1e3a8a;
+    }
+
+    .sku-faq-banner a {
+      color: #0071e3;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    /* Subtle screen-only Pro upsell bar for free Depop pull sheet users */
+    .pro-upsell-banner {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      max-width: 960px;
+      margin: 18px auto 0;
+      padding: 10px 16px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: #334155;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    .pro-upsell-banner a {
+      color: #0071e3;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .pro-upsell-banner a:hover {
+      text-decoration: underline;
+    }
+
+    /* Sheet Paper Canvas (on-screen preview) */
+    .preview-stage {
+      padding: 20px 16px 40px;
+    }
+
+    .sheet {
+      background: #ffffff;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 28px 32px;
+      border: 1px solid #e4e4e7;
+      border-radius: 6px;
+      box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.08);
+    }
+
+    .sheet-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px 16px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #111111;
+      margin-bottom: 12px;
+    }
+
+    .sheet-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #111111;
+    }
+
+    .sheet-meta {
+      font-size: 12px;
+      color: #27272a;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+    }
+
+    .meta-sep {
+      color: #71717a;
+    }
+
+    /* Standard Sheet Table Layout */
+    .sheet-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .sheet-table thead {
+      display: table-header-group;
+    }
+
+    .sheet-table th {
+      text-align: left;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #111111;
+      border-bottom: 1.5px solid #111111;
+      padding: 7px 6px;
+      background: #ffffff;
+      white-space: nowrap;
+    }
+
+    .sheet-table th.col-title {
+      white-space: normal;
+    }
+
+    .sheet-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid #d4d4d8;
+      vertical-align: middle;
+      color: #111111;
+      overflow-wrap: anywhere;
+    }
+
+    .sheet-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .col-check { width: 5%; text-align: center; }
+    .col-thumb { width: 8%; text-align: center; }
+    .col-sku   { width: 18%; }
+    .col-title { width: 41%; }
+    .col-plat  { width: 12%; white-space: nowrap; }
+    .col-ref   { width: 16%; }
+
+    body.hide-photos .col-thumb {
+      display: none;
+    }
+
+    body.hide-photos .col-title {
+      width: 49%;
+    }
+
+    .item-thumb {
+      width: 38px;
+      height: 38px;
+      object-fit: cover;
+      border-radius: 4px;
+      border: 1px solid #d4d4d8;
+      display: block;
+      margin: 0 auto;
+      background: #ffffff;
+    }
+
+    .thumb-ph {
+      width: 38px;
+      height: 38px;
+      border-radius: 4px;
+      border: 1px dashed #cbd5e1;
+      display: block;
+      margin: 0 auto;
+      background: #ffffff;
+    }
+
+    .checkbox-box {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 1.5px solid #111111;
+      border-radius: 2px;
+      background: #ffffff;
+      vertical-align: middle;
+    }
+
+    .sku-cell {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: #111111;
+    }
+
+    .sku-cell.unsorted {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .title-clamp {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #111111;
+    }
+
+    .platform-cell {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .ref-cell {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px;
+      color: #111111;
+    }
+
+    /* Stacked Thermal Label Layout (hidden on Standard Sheet by default) */
+    .label-list {
+      display: none;
+    }
+
+    .label-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      padding: 5px 0;
+      border-bottom: 1px solid #111111;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .label-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .label-check {
+      width: 14px;
+      height: 14px;
+      margin-top: 2px;
+      flex-shrink: 0;
+      border: 1.5px solid #000000;
+      border-radius: 2px;
+      background: #ffffff;
+    }
+
+    .label-thumb {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      object-fit: cover;
+      border-radius: 3px;
+      border: 1px solid #a1a1aa;
+      background: #ffffff;
+      filter: contrast(1.08);
+    }
+
+    .label-thumb-ph {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      border-radius: 3px;
+      border: 1px dashed #a1a1aa;
+      background: #ffffff;
+    }
+
+    body.hide-photos .label-thumb,
+    body.hide-photos .label-thumb-ph {
+      display: none;
+    }
+
+    .label-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .label-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .label-sku {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #000000;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .label-sku.unsorted {
+      font-size: 9.5px;
+      letter-spacing: 0.03em;
+      padding: 0 4px;
+      border: 1px solid #111111;
+      border-radius: 3px;
+    }
+
+    .label-plat {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #000000;
+      border: 1px solid #111111;
+      border-radius: 3px;
+      padding: 0 4px;
+      line-height: 1.4;
+      flex-shrink: 0;
+    }
+
+    .label-title {
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: #000000;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .label-meta {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 9.5px;
+      line-height: 1.25;
+      color: #18181b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Thermal 4x6 Portrait Preview & Active Layout */
+    body[data-layout="label-4x6"] .sheet {
+      width: 4in;
+      max-width: 100%;
+      padding: 0.14in;
+    }
+
+    body[data-layout="label-4x6-landscape"] .sheet {
+      width: 6in;
+      max-width: 100%;
+      padding: 0.16in;
+    }
+
+    body[data-layout="label-4x6"] .sheet-header,
+    body[data-layout="label-4x6-landscape"] .sheet-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      padding-bottom: 5px;
+      margin-bottom: 4px;
+      border-bottom: 1.5px solid #000000;
+    }
+
+    body[data-layout="label-4x6"] .sheet-title,
+    body[data-layout="label-4x6-landscape"] .sheet-title {
+      font-size: 13.5px;
+      line-height: 1.15;
+    }
+
+    body[data-layout="label-4x6"] .sheet-meta,
+    body[data-layout="label-4x6-landscape"] .sheet-meta {
+      font-size: 9.5px;
+      gap: 2px 6px;
+    }
+
+    body[data-layout="label-4x6"] .sheet-table,
+    body[data-layout="label-4x6-landscape"] .sheet-table {
+      display: none;
+    }
+
+    body[data-layout="label-4x6"] .label-list,
+    body[data-layout="label-4x6-landscape"] .label-list {
+      display: block;
+    }
+
+    body[data-layout="label-4x6-landscape"] .label-sku {
+      font-size: 13px;
+    }
+
+    body[data-layout="label-4x6-landscape"] .label-title {
+      font-size: 11.5px;
+    }
+
+    .empty-state {
+      padding: 32px 14px;
+      text-align: center;
+      border: 1px dashed #a1a1aa;
+      border-radius: 6px;
+      color: #3f3f46;
+      font-size: 13px;
+    }
+
+    @media print {
+      html, body {
+        background: #ffffff;
+        height: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .preview-stage {
+        padding: 0;
+      }
+
+      .sheet {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0.4in 0.45in;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      body[data-layout="label-4x6"] .sheet,
+      body[data-layout="label-4x6-landscape"] .sheet {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0.14in;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .sheet-table thead th {
+        padding-top: 10px;
+      }
+
+      .sheet-table th,
+      .sheet-table td {
+        padding: 6px 6px;
+      }
+    }
+
+    /* Automatic safety net when user picks 4x6 in Chrome's print dialog */
+    @media print and (max-width: 5.5in) {
+      .sheet {
+        padding: 0.14in !important;
+      }
+      .sheet-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        padding-bottom: 5px;
+        margin-bottom: 4px;
+        border-bottom: 1.5px solid #000000;
+      }
+
+      .sheet-title {
+        font-size: 13.5px;
+        line-height: 1.15;
+      }
+
+      .sheet-meta {
+        font-size: 9.5px;
+        gap: 2px 6px;
+      }
+
+      .sheet-table {
+        display: none !important;
+      }
+
+      .label-list {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body data-layout="letter">
+  <div class="toolbar no-print">
+    <div class="toolbar-actions">
+      <label for="paperSizeSelect" class="toolbar-label">Format</label>
+      <select id="paperSizeSelect" class="toolbar-select">
+        <option value="letter">Standard Sheet (8.5 × 11")</option>
+        <option value="label-4x6">4 × 6" Thermal Label</option>
+        <option value="label-4x6-landscape">4 × 6" Label (Landscape)</option>
+      </select>
+      <label class="toolbar-toggle">
+        <input type="checkbox" id="togglePhotos" checked>
+        <span>Photos</span>
+      </label>
+      <button id="btnPrintNow" type="button" class="btn-print">🖨️ Print PDF</button>
+      <button id="btnSavePdf" type="button" class="btn-secondary-print">⬇️ Save PDF</button>
+    </div>
+    <span id="toolbarSummary" class="toolbar-info">Preparing pull sheet…</span>
+  </div>
+
+  <div id="skuFaqBanner" class="sku-faq-banner no-print" role="note">
+    <span>No SKUs detected on these Depop items.</span>
+    <a href="https://www.getpicklist.com/blog/how-to-add-skus-on-depop" target="_blank" rel="noopener">Learn how to add Depop SKUs or sync private SKUs with Nifty AI →</a>
+  </div>
+
+  <div class="preview-stage">
+    <main class="sheet">
+      <header class="sheet-header">
+        <h1 class="sheet-title">PickList — Daily Pull Sheet</h1>
+        <div class="sheet-meta">
+          <span id="metaGenerated"></span>
+          <span class="meta-sep">•</span>
+          <span id="metaSources"></span>
+          <span class="meta-sep">•</span>
+          <strong id="metaCount">0 items</strong>
+        </div>
+      </header>
+
+      <div id="tableContainer"></div>
+    </main>
+
+    <div id="proUpsellBanner" class="pro-upsell-banner no-print" role="note">
+      <span><strong>Free Printable Depop Pick List</strong> · Want 1-click Apple Reminders &amp; Google Tasks mobile sync plus 6-marketplace Nifty support?</span>
+      <a id="btnPrintUpgrade" href="src/onboarding.html#step-3" target="_blank" rel="noopener">Unlock Pro ($29.99 one-time) →</a>
+    </div>
+  </div>
+
+  <script src="src/pdf-builder.js"></script>
+  <script src="src/print.js"></script>
+</body>
+</html>

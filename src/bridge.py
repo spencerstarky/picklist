@@ -21,6 +21,49 @@ PLIST_LABEL = "com.nifty.pulllist.bridge"
 PLIST_PATH = os.path.expanduser(f"~/Library/LaunchAgents/{PLIST_LABEL}.plist")
 LOG_PATH = os.path.expanduser("~/Library/Logs/nifty_bridge.log")
 
+PLACEHOLDER_SKUS = {
+    "",
+    "no sku",
+    "[no sku]",
+    "nosku",
+    "none",
+    "n/a",
+    "null",
+    "undefined",
+    "-",
+    "0",
+    "unsorted",
+    "unsorted / no sku",
+}
+POISONED_COMPLETED_KEYS = {
+    "no sku",
+    "sku:no sku",
+    "[no sku]",
+    "sku:[no sku]",
+    "nosku",
+    "sku:nosku",
+    "none",
+    "sku:none",
+    "n/a",
+    "sku:n/a",
+    "unsorted",
+    "sku:unsorted",
+    "unsorted / no sku",
+    "sku:unsorted / no sku",
+}
+TRAILING_SIZE_RE = re.compile(
+    r"\s*[\(\[](?:XXS|XS|S|M|L|XL|XXL|XXXL|2XL|3XL|4XL|OS|ONE\s*SIZE)[\)\]]\s*$",
+    re.IGNORECASE,
+)
+
+
+def _normalize_title_for_key(title: str) -> str:
+    """Normalizes product title for dedup matching, ignoring trailing size tags."""
+    s = TRAILING_SIZE_RE.sub("", str(title or "").strip())
+    s = re.sub(r"[^\w\s]", "", s)
+    s = re.sub(r"\s+", " ", s).strip().lower()
+    return s
+
 
 def run_applescript(script: str, timeout: int = 20) -> str:
     """Executes an AppleScript via osascript and returns stdout."""
@@ -183,12 +226,9 @@ def clean_duplicate_uncompleted():
 
 def extract_keys_from_reminder(name: str, body: str = "") -> set:
     """
-    Extracts all possible deduplication keys from a reminder's title (name) and body (notes).
-    Returns a set containing:
-    - Order keys: "order:<order_id_lower>" and "order:<8_char_prefix>"
-    - SKU keys: "sku:<normalized_sku>", "<normalized_sku>"
-    - Numeric keys: "num:<sku_digits>"
-    - Clean Title keys: "title:<clean_product_name>"
+    Extracts multi-factor deduplication keys from a reminder's title (name) and body (notes).
+    Only extracts numeric SKU keys from the prefix before "—", never scanning product titles.
+    Never emits placeholder "[No SKU]" keys or bare shared-bin keys.
     """
     keys = set()
     clean_name = (name or "").strip()
@@ -200,31 +240,33 @@ def extract_keys_from_reminder(name: str, body: str = "") -> set:
         if m_order:
             ord_id = m_order.group(1).strip().lower()
             keys.add(f"order:{ord_id}")
-            if len(ord_id) > 8:
+            if len(ord_id) > 8 and not re.search(r"-\d+$", ord_id):
                 keys.add(f"order:{ord_id[:8]}")
 
-    # 2. Extract SKU / normalized SKU from title
-    norm = normalize_sku(clean_name)
-    if norm:
-        keys.add(norm)
-        keys.add(f"sku:{norm}")
-        if norm.startswith("sku:"):
-            keys.add(norm[4:].strip())
-
-    # 3. Extract pure numeric rack digits (e.g. 10937 from SKU 10937 AP)
-    m_digits = re.search(r"\b(\d{3,7})\b", clean_name)
-    if m_digits:
-        keys.add(f"num:{m_digits.group(1)}")
-
-    # 4. Extract product title part (after '—' or '-')
+    # 2. Split on "—" so numeric SKU extraction only inspects the SKU prefix
     if "—" in clean_name:
-        sub = clean_name.split("—", 1)[1]
-        c = re.sub(r"[^\w\s]", "", sub).lower().strip()
+        prefix, product_part = clean_name.split("—", 1)
+        prefix = prefix.strip()
+        m_sku = re.match(r"^SKU\s+(\d+)(.*)$", prefix, re.IGNORECASE)
+        if m_sku:
+            digits = m_sku.group(1).strip()
+            rest = m_sku.group(2).strip()
+            norm_sku = re.sub(r"\s+", " ", f"{digits} {rest}".strip()).lower()
+            if norm_sku and norm_sku not in PLACEHOLDER_SKUS:
+                keys.add(norm_sku)
+                keys.add(f"sku:{norm_sku}")
+            keys.add(f"num:{int(digits)}")
+
+        c = _normalize_title_for_key(product_part)
         if c:
             keys.add(f"title:{c}")
     elif "-" in clean_name:
         sub = clean_name.split("-", 1)[1]
-        c = re.sub(r"[^\w\s]", "", sub).lower().strip()
+        c = _normalize_title_for_key(sub)
+        if c:
+            keys.add(f"title:{c}")
+    elif clean_name:
+        c = _normalize_title_for_key(clean_name)
         if c:
             keys.add(f"title:{c}")
 
@@ -232,39 +274,62 @@ def extract_keys_from_reminder(name: str, body: str = "") -> set:
 
 
 def generate_item_keys(item: dict) -> set:
-    """Generates all comparison keys for an incoming pull list item."""
+    """Generates multi-factor comparison keys for an incoming pull list item."""
     keys = set()
     order_id = str(item.get("orderId") or "").strip().lower()
-    if order_id:
+    order_ref = str(item.get("orderRef") or "").strip().lower()
+    is_bundle = bool(item.get("isBundle"))
+
+    if order_ref:
+        keys.add(f"order:{order_ref}")
+    if not is_bundle and order_id:
         keys.add(f"order:{order_id}")
         if len(order_id) > 8:
             keys.add(f"order:{order_id[:8]}")
 
-    dedup = str(item.get("dedupKey") or "").strip().lower()
-    if dedup:
-        keys.add(dedup)
-        if dedup.startswith("sku:"):
-            keys.add(dedup[4:].strip())
-        else:
-            keys.add(f"sku:{dedup}")
-
-    raw_sku = str(item.get("sku") or item.get("skuDisplay") or "").strip()
-    norm = normalize_sku(raw_sku)
-    if norm:
-        keys.add(norm)
-        keys.add(f"sku:{norm}")
-        if norm.startswith("sku:"):
-            keys.add(norm[4:].strip())
-
-    sku_num = item.get("skuNum")
+    has_sku = item.get("hasSku")
+    system_type = str(item.get("systemType") or "").strip().lower()
+    sku_num_raw = item.get("skuNum")
+    sku_num_pos = False
     try:
-        if sku_num is not None and int(sku_num) > 0:
-            keys.add(f"num:{int(sku_num)}")
+        sku_num_pos = sku_num_raw is not None and int(sku_num_raw) > 0
     except (ValueError, TypeError):
-        pass
+        sku_num_pos = False
+
+    is_numeric_sku = (
+        (has_sku is not False and system_type == "numeric")
+        or (has_sku is not False and sku_num_pos and system_type != "location")
+    )
+
+    if is_numeric_sku:
+        raw_sku = str(item.get("skuDisplay") or item.get("sku") or "").strip()
+        m_sku = re.search(r"SKU\s*([A-Za-z0-9\s\-_]+)", raw_sku, re.IGNORECASE)
+        clean_sku = m_sku.group(1).strip() if m_sku else raw_sku.strip("[]() ")
+        clean_lower = clean_sku.lower()
+        if clean_lower and clean_lower not in PLACEHOLDER_SKUS:
+            keys.add(clean_lower)
+            keys.add(f"sku:{clean_lower}")
+        if sku_num_pos:
+            keys.add(f"num:{int(sku_num_raw)}")
+
+    dedup = str(item.get("dedupKey") or "").strip().lower()
+    if dedup and dedup not in PLACEHOLDER_SKUS and dedup not in POISONED_COMPLETED_KEYS:
+        order_scoped_loc = (
+            system_type != "location"
+            or not order_id
+            or order_id[:8] in dedup
+            or (order_ref and order_ref in dedup)
+        )
+        if order_scoped_loc:
+            keys.add(dedup)
+            if system_type == "numeric":
+                if dedup.startswith("sku:"):
+                    keys.add(dedup[4:].strip())
+                else:
+                    keys.add(f"sku:{dedup}")
 
     raw_title = str(item.get("title") or "").split("\n")[0].strip()
-    clean_title = re.sub(r"[^\w\s]", "", raw_title).lower().strip()
+    clean_title = _normalize_title_for_key(raw_title)
     if clean_title:
         keys.add(f"title:{clean_title}")
 
@@ -335,11 +400,12 @@ def sync_items_to_reminders(items, clear_existing: bool = True, skip_completed: 
     # Fetch multi-factor keys of completed reminders from Apple Reminders
     completed_keys = get_completed_reminder_keys() if skip_completed else set()
 
-    # Merge in any persisted completed keys from previous syncs/Google Tasks
+    # Merge in any persisted completed keys from previous syncs/Google Tasks, ignoring poisoned placeholders
     if persisted_keys and skip_completed:
         for pk in persisted_keys:
-            if pk:
-                completed_keys.add(str(pk).strip().lower())
+            norm_pk = str(pk or "").strip().lower()
+            if norm_pk and norm_pk not in POISONED_COMPLETED_KEYS:
+                completed_keys.add(norm_pk)
 
     formatted_to_create = []
     skipped_count = 0
@@ -348,13 +414,19 @@ def sync_items_to_reminders(items, clear_existing: bool = True, skip_completed: 
     for item in items:
         item_keys = generate_item_keys(item)
         raw_sku = str(item.get("sku") or item.get("skuDisplay") or "No SKU").strip()
-        raw_title = str(item.get("title") or "Untitled Item").split("\n")[0].strip()[:80]
+        raw_title = str(item.get("title") or "Untitled Item").split("\n")[0].strip()[:120]
         marketplace = str(item.get("marketplace") or "Nifty").strip()
         price = str(item.get("price") or "0.00").strip()
         order_id = str(item.get("orderId") or "").strip()
+        order_ref = str(item.get("orderRef") or (order_id[:8] if order_id else "")).strip()
+        line_item_id = str(item.get("lineItemId") or "").strip()
+        buyer = str(item.get("buyer") or "").strip()
 
-        # Deduplication key for within-batch uniqueness
-        batch_key = item.get("dedupKey") or (f"order:{order_id}" if order_id else f"sku:{raw_sku}")
+        # Deduplication key for within-batch uniqueness (prevents same-bin / bundle collisions)
+        if order_ref or order_id:
+            batch_key = f"order:{order_ref or order_id}:{line_item_id}:{raw_title.lower()}"
+        else:
+            batch_key = item.get("dedupKey") or f"sku:{raw_sku}:{raw_title.lower()}"
 
         # If already marked off/completed earlier, skip it!
         if skip_completed and (item_keys & completed_keys):
@@ -366,32 +438,41 @@ def sync_items_to_reminders(items, clear_existing: bool = True, skip_completed: 
             continue
         seen_in_batch.add(batch_key)
 
-        # Clean display title formatting
-        sku_display = str(item.get("skuDisplay") or "").strip()
-        if not sku_display:
-            if raw_sku.startswith("[") and raw_sku.endswith("]"):
-                sku_display = raw_sku
-            elif raw_sku.lower() in ["no sku", "none", "n/a", "[no sku]"]:
-                sku_display = "[No SKU]"
-            elif raw_sku.lower().startswith("sku"):
-                sku_display = raw_sku
-            else:
-                m_num = re.match(r"^(\d+)(.*)$", raw_sku)
-                loc_match = re.match(r"^(bin|shelf|box|tub|tote|rack|room|aisle|drawer|floor|bay|row)\b", raw_sku, re.IGNORECASE)
-                if m_num and not loc_match:
-                    num = m_num.group(1)
-                    suf = m_num.group(2).strip()
-                    clean_suf = f" {suf}" if suf else ""
-                    sku_display = f"SKU {num}{clean_suf}"
+        # Clean display title formatting (prefer pre-formatted title from extension)
+        formatted_title = str(item.get("formattedTitle") or "").strip()
+        if formatted_title:
+            rem_title = formatted_title
+        else:
+            sku_display = str(item.get("skuDisplay") or "").strip()
+            if not sku_display:
+                if raw_sku.startswith("[") and raw_sku.endswith("]"):
+                    sku_display = raw_sku
+                elif raw_sku.lower() in ["no sku", "none", "n/a", "[no sku]"]:
+                    sku_display = "[No SKU]"
+                elif raw_sku.lower().startswith("sku"):
+                    sku_display = raw_sku
                 else:
-                    sku_display = f"[{raw_sku}]"
+                    m_num = re.match(r"^(\d+)(.*)$", raw_sku)
+                    loc_match = re.match(r"^(bin|shelf|box|tub|tote|rack|room|aisle|drawer|floor|bay|row)\b", raw_sku, re.IGNORECASE)
+                    if m_num and not loc_match:
+                        num = m_num.group(1)
+                        suf = m_num.group(2).strip()
+                        clean_suf = f" {suf}" if suf else ""
+                        sku_display = f"SKU {num}{clean_suf}"
+                    else:
+                        sku_display = f"[{raw_sku}]"
+            rem_title = f"{sku_display} — {raw_title}"
 
-        rem_title = f"{sku_display} — {raw_title}"
-
-        location_tag = str(item.get("locationTag") or "").strip()
-        location_info = f" | Location: {location_tag}" if location_tag else ""
-        order_info = f" | Order: #{order_id[:8]}" if order_id else ""
-        rem_notes = f"Platform: {marketplace} | Price: ${price}{location_info}{order_info}"
+        # Prefer pre-formatted notes from extension (includes currency, location, buyer, orderRef)
+        formatted_notes = str(item.get("formattedNotes") or "").strip()
+        if formatted_notes:
+            rem_notes = formatted_notes
+        else:
+            location_tag = str(item.get("locationTag") or "").strip()
+            location_info = f" | Location: {location_tag}" if location_tag else ""
+            buyer_info = f" | Buyer: {buyer}" if buyer else ""
+            order_info = f" | Order: #{order_ref}" if order_ref else ""
+            rem_notes = f"Platform: {marketplace} | Price: ${price}{location_info}{buyer_info}{order_info}"
 
         safe_title = rem_title.replace('\\', '\\\\').replace('"', '\\"')
         safe_notes = rem_notes.replace('\\', '\\\\').replace('"', '\\"')

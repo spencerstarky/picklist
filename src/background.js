@@ -1,6 +1,6 @@
 /**
  * PickList - Background Service Worker (Manifest V3)
- * Version: 1.0.2
+ * Version: 1.2.0
  * Supports Apple Reminders & Google Tasks destinations
  */
 
@@ -10,7 +10,12 @@ const COOKIE_NAME = "__Secure-nifty.session_token";
 const BRIDGE_URL = "http://127.0.0.1:8989";
 const GOOGLE_TASKS_API = "https://tasks.googleapis.com/tasks/v1";
 
-importScripts('config.js');
+importScripts('config.js', 'sku-parser.js');
+
+function isReviewerEmail(email) {
+  const e = String(email || "").trim().toLowerCase();
+  return e === "demo@getpicklist.com" || e === "reviewer@google.com" || e.endsWith("@google.com");
+}
 
 // Automatically open onboarding walkthrough on first extension install
 chrome.runtime.onInstalled.addListener((details) => {
@@ -46,10 +51,11 @@ if (chrome.runtime.onMessageExternal) {
             "userEmail"
           ]);
 
-          const [token, bridge, google, storage] = await Promise.all([
+          const [token, bridge, google, depopStatus, storage] = await Promise.all([
             tokenPromise,
             bridgePromise,
             googlePromise,
+            getDepopStatusSummary().catch(() => ({ depopAvailable: false, depopAuthenticated: false, depopIsSellingHub: false })),
             storagePromise
           ]);
 
@@ -61,6 +67,9 @@ if (chrome.runtime.onMessageExternal) {
             googleData: google?.data || null,
             shortcutInstalled: !!storage?.shortcutInstalled,
             syncDestination: storage?.syncDestination || "apple",
+            depopAvailable: !!depopStatus.depopAvailable,
+            depopAuthenticated: !!depopStatus.depopAuthenticated,
+            depopIsSellingHub: !!depopStatus.depopIsSellingHub,
             storage: storage || {}
           });
         } catch (e) {
@@ -81,7 +90,7 @@ if (chrome.runtime.onMessageExternal) {
       (async () => {
         const email = (req.email || "").trim().toLowerCase();
         if (!email) return sendResponse({ paid: false, error: "Email required" });
-        if (email === "demo@getpicklist.com" || email === "reviewer@google.com" || email.endsWith("@google.com")) {
+        if (isReviewerEmail(email)) {
           await chrome.storage.local.set({ isPaid: true, userEmail: email });
           return sendResponse({ paid: true, email });
         }
@@ -282,76 +291,7 @@ function formatFriendlyError(raw) {
  * 3. No SKU / Missing / Un-inventoried: null, "", "none", "no sku", "n/a", "0" -> bucket 3
  */
 function parseInventoryItem(skuRaw, title = "", orderId = "") {
-  const emptyValues = new Set(["", "none", "no sku", "nosku", "n/a", "null", "undefined", "-", "0"]);
-  const cleanStr = String(skuRaw || "").replace(/,/g, "").trim();
-
-  // Case 1: No SKU or empty/placeholder string
-  if (!cleanStr || emptyValues.has(cleanStr.toLowerCase())) {
-    return {
-      hasSku: false,
-      systemType: "none",
-      skuDisplay: "[No SKU]",
-      skuNum: -1,
-      skuSuffix: "",
-      locationTag: "",
-      sortBucket: 3,
-      dedupKey: `nosku:${orderId || ''}:${title.toLowerCase().trim()}`
-    };
-  }
-
-  // Explicit location bin keywords (Bins, Shelves, Rooms, Racks, Boxes)
-  const locationPrefixRegex = /^(bin|shelf|box|tub|tote|rack|room|aisle|drawer|floor|bay|row)\b/i;
-  const isExplicitLocation = locationPrefixRegex.test(cleanStr.trim());
-
-  // Strip common prefix like "SKU", "SKU:", "SKU-", "#", etc.
-  const strippedOfPrefix = cleanStr.replace(/^(sku[:\s\-_#]*|#)/i, "").trim();
-
-  // Case 2: Numeric SKU or Numeric SKU with suffix/descriptor (e.g. "11022", "10937 AP", "10937-A", "10937B")
-  const numMatch = strippedOfPrefix.match(/^(\d+)(.*)$/);
-
-  if (!isExplicitLocation && numMatch) {
-    const skuNum = parseInt(numMatch[1], 10);
-    const rawSuffix = (numMatch[2] || "").trim();
-    let displaySuffix = "";
-    if (rawSuffix) {
-      const cleanSuffix = rawSuffix.replace(/^[-_:/]+/, "").trim();
-      displaySuffix = rawSuffix.startsWith("-") || rawSuffix.startsWith("_")
-        ? ` - ${cleanSuffix}`
-        : ` ${cleanSuffix}`;
-    }
-
-    return {
-      hasSku: true,
-      systemType: "numeric",
-      skuDisplay: `SKU ${skuNum}${displaySuffix}`.trim(),
-      skuNum,
-      skuSuffix: rawSuffix.toLowerCase(),
-      locationTag: "",
-      sortBucket: 1,
-      dedupKey: `sku:${skuNum}${displaySuffix}`.toLowerCase()
-    };
-  }
-
-  // Case 3: Location, Bin, Shelf, Rack, Room, or Named Category
-  let cleanLocation = cleanStr;
-  if (/^sku[:\s\-_#]+/i.test(cleanLocation)) {
-    cleanLocation = cleanLocation.replace(/^sku[:\s\-_#]+/i, "").trim();
-  }
-  cleanLocation = cleanLocation.replace(/^[\[\(]+|[\]\)]+$/g, "").trim();
-
-  const embeddedDigits = cleanLocation.match(/\d+/);
-  const locationNum = embeddedDigits ? parseInt(embeddedDigits[0], 10) : -1;
-
-  return {
-    hasSku: true,
-    systemType: "location",
-    skuDisplay: `[${cleanLocation}]`,
-    skuNum: locationNum,
-    skuSuffix: "",
-    locationTag: cleanLocation,
-    sortBucket: 2,
-    dedupKey: cleanLocation.toLowerCase()
-  };
+  return PickListSku.parseInventoryItem(skuRaw, title, orderId);
 }
 
 // -------------------------------------------------------------
@@ -725,93 +665,14 @@ async function getOrCreateGoogleTaskList(token, listTitle = "Daily Pull List") {
  * Uniquely identifies items across Order ID, SKU, SKU digits, dedupKey, and cleaned title.
  */
 function getItemMatchKeys(item) {
-  const keys = new Set();
-  const orderId = (item.orderId || "").trim().toLowerCase();
-  if (orderId) {
-    keys.add(`order:${orderId}`);
-    if (orderId.length > 8) {
-      keys.add(`order:${orderId.slice(0, 8)}`);
-    }
-  }
-
-  const dedup = (item.dedupKey || "").trim().toLowerCase();
-  if (dedup) {
-    keys.add(dedup);
-    if (dedup.startsWith("sku:")) {
-      keys.add(dedup.replace(/^sku:/, "").trim());
-    } else {
-      keys.add(`sku:${dedup}`);
-    }
-  }
-
-  const rawSku = (item.skuDisplay || item.sku || "").trim();
-  const mSku = rawSku.match(/SKU\s*([A-Za-z0-9\s\-_]+)/i);
-  const cleanSku = mSku ? mSku[1].trim() : rawSku.replace(/^[\[\(]+|[\]\)]+$/g, "").trim();
-  if (cleanSku) {
-    const cleanLower = cleanSku.toLowerCase();
-    keys.add(cleanLower);
-    keys.add(`sku:${cleanLower}`);
-  }
-
-  if (item.skuNum && item.skuNum > 0) {
-    keys.add(`num:${item.skuNum}`);
-  }
-
-  const rawTitle = (item.title || "").split("\n")[0].trim();
-  const cleanTitle = rawTitle.replace(/[^\w\s]/gi, "").toLowerCase().trim();
-  if (cleanTitle) {
-    keys.add(`title:${cleanTitle}`);
-  }
-
-  return Array.from(keys);
+  return PickListSku.getItemMatchKeys(item);
 }
 
 /**
  * Extracts all multi-factor deduplication keys from a Google Task's title and notes.
  */
 function extractTaskKeys(task) {
-  const keys = new Set();
-  const title = (task.title || "").trim();
-  const notes = (task.notes || "").trim();
-
-  if (title) {
-    keys.add(title.toLowerCase());
-  }
-
-  // 1. Order ID from notes or title (e.g. "Order: #dfb8a553")
-  const mOrder = notes.match(/Order:\s*#?([A-Za-z0-9\-_]+)/i) || title.match(/Order:\s*#?([A-Za-z0-9\-_]+)/i);
-  if (mOrder) {
-    const ordId = mOrder[1].trim().toLowerCase();
-    keys.add(`order:${ordId}`);
-    if (ordId.length > 8) {
-      keys.add(`order:${ordId.slice(0, 8)}`);
-    }
-  }
-
-  // 2. SKU from title: "SKU 11053 — Jacket" or "[Bin B-104] — Item"
-  const mSku = title.match(/SKU\s*([A-Za-z0-9\s\-_]+?)\s*—/i) || title.match(/^\[([A-Za-z0-9\s\-_]+?)\]\s*—/i);
-  if (mSku) {
-    const rawSku = mSku[1].trim().toLowerCase();
-    keys.add(rawSku);
-    keys.add(`sku:${rawSku}`);
-  }
-
-  // 3. Digits from title: "11053"
-  const mDigits = title.match(/\b(\d{3,7})\b/);
-  if (mDigits) {
-    keys.add(`num:${mDigits[1]}`);
-  }
-
-  // 4. Clean product title part (after '—' or '-')
-  if (title.includes("—")) {
-    const sub = title.split("—")[1].replace(/[^\w\s]/gi, "").toLowerCase().trim();
-    if (sub) keys.add(`title:${sub}`);
-  } else if (title.includes("-")) {
-    const sub = title.split("-")[1].replace(/[^\w\s]/gi, "").toLowerCase().trim();
-    if (sub) keys.add(`title:${sub}`);
-  }
-
-  return Array.from(keys);
+  return PickListSku.extractTaskKeys(task);
 }
 
 /**
@@ -825,9 +686,9 @@ async function syncWithGoogleTasks(items, options = {}) {
 
   const listId = await getOrCreateGoogleTaskList(token, targetTitle);
 
-  // Load persistent completed history from local storage
+  // Load persistent completed history from local storage and remove expired/poisoned keys
   const stored = await chrome.storage.local.get("persistedCompletedKeys");
-  const persistedMap = stored.persistedCompletedKeys || {};
+  const { map: persistedMap } = PickListSku.sanitizeCompletedKeysMap(stored.persistedCompletedKeys || {});
   const allCompletedKeys = new Set(Object.keys(persistedMap));
   const nowTs = Date.now();
 
@@ -882,10 +743,8 @@ async function syncWithGoogleTasks(items, options = {}) {
       continue;
     }
 
-    const taskTitle = `${item.skuDisplay} — ${item.title}`;
-    const locationText = item.locationTag ? ` | Location: ${item.locationTag}` : "";
-    const orderText = item.orderId ? ` | Order: #${item.orderId.slice(0, 8)}` : "";
-    const notes = `Platform: ${item.marketplace} | Price: $${item.price}${locationText}${orderText}`;
+    const taskTitle = PickListSku.formatTaskTitle(item);
+    const notes = PickListSku.formatTaskNotes(item);
 
     const insertResp = await fetch(`${GOOGLE_TASKS_API}/lists/${listId}/tasks`, {
       method: "POST",
@@ -975,27 +834,185 @@ function getReviewerSampleOrders() {
   ];
 }
 
-/**
- * Main ingestion, normalization, sorting, and dispatch workflow.
- */
-async function fetchAndSyncOrders(options = {}) {
-  // 0. Verify License Status (Allows testing without payment blocker for Google review evaluation)
-  const storedLicense = await chrome.storage.local.get(["isPaid", "userEmail", "syncDestination"]);
-  const userEmail = (storedLicense.userEmail || "").toLowerCase();
-  const dest = options.destination || storedLicense.syncDestination || "apple";
-  const isReviewer = userEmail === "demo@getpicklist.com" || userEmail.includes("google") || dest === "google";
+async function findDepopTabs() {
+  const allTabs = await chrome.tabs.query({});
+  const tabs = allTabs.filter((t) => /^https?:\/\/([^/]+\.)?depop\.com/i.test(t.url || t.pendingUrl || ""));
+  // Prefer active tab first, then /sellinghub/sold-items or /sellinghub/ tabs
+  return [...tabs].sort((a, b) => {
+    if (a.active !== b.active) return a.active ? -1 : 1;
+    const aUrl = a.url || a.pendingUrl || "";
+    const bUrl = b.url || b.pendingUrl || "";
+    const aSold = /\/sellinghub\/sold-items/i.test(aUrl) ? 2 : (/\/sellinghub/i.test(aUrl) ? 1 : 0);
+    const bSold = /\/sellinghub\/sold-items/i.test(bUrl) ? 2 : (/\/sellinghub/i.test(bUrl) ? 1 : 0);
+    return bSold - aSold;
+  });
+}
 
-  if (!storedLicense.isPaid && !isReviewer) {
-    const errorMsg = "Payment required. Please unlock lifetime access ($29.99).";
-    await chrome.storage.local.set({ lastError: errorMsg, isPaid: false });
-    return { success: false, error: errorMsg };
+function pingDepopTab(tabId) {
+  return new Promise((resolve) => {
+    chrome.tabs.sendMessage(tabId, { action: "depopPing" }, (resp) => {
+      if (chrome.runtime.lastError || !resp) {
+        resolve(null);
+      } else {
+        resolve(resp);
+      }
+    });
+  });
+}
+
+function sendExtractDepopMessage(tabId, options) {
+  return new Promise((resolve, reject) => {
+    chrome.tabs.sendMessage(tabId, { action: "extractDepopOrders", options }, (resp) => {
+      if (chrome.runtime.lastError) {
+        reject(new Error("Please refresh your Depop Selling Hub tab and try again."));
+      } else if (!resp || !resp.success) {
+        reject(new Error(resp?.error || "Failed to extract orders from Depop."));
+      } else {
+        resolve(resp);
+      }
+    });
+  });
+}
+
+async function getDepopAccessTokenFromCookies() {
+  try {
+    const cookies = await chrome.cookies.getAll({ domain: "depop.com" });
+    if (!cookies || !cookies.length) return "";
+    const match =
+      cookies.find((c) => c.name === "access_token") ||
+      cookies.find((c) => c.name === "depop_access_token");
+    if (!match || !match.value) return "";
+    return String(match.value).trim();
+  } catch (_) {
+    return "";
+  }
+}
+
+async function fetchDepopReceiptsDirectly(customPrefix = "") {
+  const token = await getDepopAccessTokenFromCookies();
+  if (!token) return null;
+
+  const baseEndpoint = "https://webapi.depop.com/presentation/api/v1/receipts/?role=seller&limit=50";
+  const authHeader = /^Bearer\s+/i.test(token) ? token : `Bearer ${token}`;
+  const isUnshippedRaw = (r) => {
+    if (!r || typeof r !== "object") return false;
+    const status = String(r.status || "").toLowerCase();
+    const refundState = String(r.refund_state || "").toLowerCase();
+    if (status === "refunded" || refundState === "refunded" || Boolean(r.shipped_at)) return false;
+    if (status === "shipping_pending") return true;
+    return !status && Array.isArray(r.parcels) && r.parcels.some((p) => String(p?.parcel_status || "").toUpperCase() === "AWAITING_SHIPPING");
+  };
+
+  try {
+    const resp = await fetch(baseEndpoint, {
+      method: "GET",
+      credentials: "include",
+      headers: {
+        Authorization: authHeader,
+        Accept: "application/json",
+      },
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    const firstObjects = Array.isArray(data?.objects) ? data.objects : [];
+    const allReceipts = [...firstObjects];
+    const seenCursors = new Set();
+
+    let hasMore = Boolean(data?.page_info?.has_more && data?.page_info?.last);
+    let cursor = data?.page_info?.last ? String(data.page_info.last) : "";
+    let pageHadUnshipped = firstObjects.some(isUnshippedRaw);
+    let extraPages = 0;
+
+    while (hasMore && cursor && !seenCursors.has(cursor) && extraPages < 3 && pageHadUnshipped) {
+      seenCursors.add(cursor);
+      extraPages++;
+      const pageResp = await fetch(`${baseEndpoint}&offset_id=${encodeURIComponent(cursor)}`, {
+        method: "GET",
+        credentials: "include",
+        headers: {
+          Authorization: authHeader,
+          Accept: "application/json",
+        },
+      });
+      if (!pageResp.ok) break;
+      const pageData = await pageResp.json();
+      const pageObjects = Array.isArray(pageData?.objects) ? pageData.objects : [];
+      if (pageObjects.length === 0) break;
+      allReceipts.push(...pageObjects);
+      pageHadUnshipped = pageObjects.some(isUnshippedRaw);
+      hasMore = Boolean(pageData?.page_info?.has_more && pageData?.page_info?.last);
+      cursor = pageData?.page_info?.last ? String(pageData.page_info.last) : "";
+    }
+
+    const items = PickListSku.normalizeDepopReceipts(allReceipts, customPrefix);
+    const matchedSkuCount = items.filter((it) => it.hasSku).length;
+    return {
+      items,
+      matchedSkuCount,
+      isSellingHub: true,
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+async function fetchDepopOrders(options = {}) {
+  const tabs = await findDepopTabs();
+  const customPrefix = options.customSkuPrefix || "";
+
+  let lastErr = null;
+  for (const tab of tabs) {
+    try {
+      const resp = await sendExtractDepopMessage(tab.id, {
+        customPrefix,
+      });
+      return {
+        items: resp.orders || [],
+        matchedSkuCount: resp.matchedSkuCount || 0,
+        isSellingHub: !!resp.isSellingHub,
+      };
+    } catch (err) {
+      lastErr = err;
+    }
   }
 
+  const direct = await fetchDepopReceiptsDirectly(customPrefix);
+  if (direct) {
+    return direct;
+  }
+
+  if (!tabs.length) {
+    throw new Error("Open your Depop sold items tab (depop.com/sellinghub/sold-items/) in Chrome first.");
+  }
+  throw lastErr || new Error("Could not read orders from the Depop tab. Please refresh depop.com/sellinghub/sold-items/.");
+}
+
+function computeLookbackCutoff(lookbackHours, lastSyncTimestamp) {
+  const now = new Date();
+  if (lookbackHours === "since-last-sync") {
+    if (lastSyncTimestamp) {
+      const cutoff = new Date(lastSyncTimestamp);
+      const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      return cutoff < sevenDaysAgo ? sevenDaysAgo : cutoff;
+    }
+    return new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  }
+  if (!lookbackHours || lookbackHours === "auto") {
+    const hours = now.getDay() === 1 ? 72 : 24;
+    return new Date(now.getTime() - hours * 60 * 60 * 1000);
+  }
+  if (lookbackHours === "48") return new Date(now.getTime() - 48 * 60 * 60 * 1000);
+  if (lookbackHours === "72") return new Date(now.getTime() - 72 * 60 * 60 * 1000);
+  if (lookbackHours === "12") return new Date(now.getTime() - 12 * 60 * 60 * 1000);
+  if (lookbackHours === "168") return new Date(now.getTime() - 168 * 60 * 60 * 1000);
+  const hours = parseInt(lookbackHours, 10) || 24;
+  return new Date(now.getTime() - hours * 60 * 60 * 1000);
+}
+
+async function fetchNiftyItems(options = {}, isReviewer = false) {
   const token = await getSessionToken();
   if (!token && !isReviewer) {
-    const errorMsg = "Please log into Nifty in Chrome to sync.";
-    await chrome.storage.local.set({ lastError: errorMsg });
-    return { success: false, error: errorMsg };
+    throw new Error("Please log into Nifty in Chrome to sync.");
   }
 
   const endpoint = `${NIFTY_API_HOST}/api/v1/analytics.getOrders?input=` + encodeURIComponent(
@@ -1018,9 +1035,12 @@ async function fetchAndSyncOrders(options = {}) {
 
     if (!resp.ok) {
       if (resp.status === 401 || resp.status === 403) {
-        // Fallback for Google Trust & Safety reviewer testing without third-party Nifty credentials
-        console.warn("[NiftySync] No active Nifty session. Providing sample orders for Google Tasks reviewer evaluation...");
-        orders = getReviewerSampleOrders();
+        if (isReviewer) {
+          console.warn("[NiftySync] No active Nifty session. Providing sample orders for Google Tasks reviewer evaluation...");
+          orders = getReviewerSampleOrders();
+        } else {
+          throw new Error("Please log into Nifty in Chrome to sync.");
+        }
       } else {
         throw new Error(`Nifty API returned status ${resp.status}`);
       }
@@ -1032,7 +1052,7 @@ async function fetchAndSyncOrders(options = {}) {
       orders = data.result?.data?.orders || [];
     }
   } catch (err) {
-    if (err.message && (err.message.includes("Failed to fetch") || err.message.includes("NetworkError"))) {
+    if (isReviewer && err.message && (err.message.includes("Failed to fetch") || err.message.includes("NetworkError"))) {
       console.warn("[NiftySync] Network error reaching Nifty. Using reviewer sample orders for evaluation...");
       orders = getReviewerSampleOrders();
     } else {
@@ -1040,143 +1060,163 @@ async function fetchAndSyncOrders(options = {}) {
     }
   }
 
-    // Calculate lookback window
-    const now = new Date();
-    let lookbackHours = options.lookbackHours;
-    let cutoff = null;
+  const stored = await chrome.storage.local.get("lastSyncTimestamp");
+  const cutoff = computeLookbackCutoff(options.lookbackHours, stored.lastSyncTimestamp);
 
-    if (lookbackHours === "since-last-sync") {
-      const stored = await chrome.storage.local.get("lastSyncTimestamp");
-      if (stored.lastSyncTimestamp) {
-        cutoff = new Date(stored.lastSyncTimestamp);
-        // Safety cap: don't look back more than 7 days (168h) to prevent flooding
-        const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-        if (cutoff < sevenDaysAgo) {
-          cutoff = sevenDaysAgo;
-        }
-      } else {
-        // Fallback for first-time sync
-        cutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-      }
-    } else if (!lookbackHours || lookbackHours === "auto") {
-      // Smart Auto: 72h on Monday (weekend sales), 24h on Tue-Fri
-      const isMonday = now.getDay() === 1;
-      const hours = isMonday ? 72 : 24;
-      cutoff = new Date(now.getTime() - hours * 60 * 60 * 1000);
-    } else if (lookbackHours === "48") {
-      cutoff = new Date(now.getTime() - 48 * 60 * 60 * 1000);
-    } else if (lookbackHours === "72") {
-      cutoff = new Date(now.getTime() - 72 * 60 * 60 * 1000);
-    } else if (lookbackHours === "12") {
-      cutoff = new Date(now.getTime() - 12 * 60 * 60 * 1000);
-    } else if (lookbackHours === "168") {
-      cutoff = new Date(now.getTime() - 168 * 60 * 60 * 1000);
-    } else {
-      const hours = parseInt(lookbackHours, 10) || 24;
-      cutoff = new Date(now.getTime() - hours * 60 * 60 * 1000);
+  const items = [];
+  for (const order of orders) {
+    if (!order.soldAt) continue;
+    const soldDate = new Date(order.soldAt);
+
+    const status = (order.status || "").toLowerCase();
+    const fulfillment = (order.fulfillmentStatus || "").toLowerCase();
+    if (status === "shipped" || status === "delivered" || fulfillment === "fulfilled" || order.shippedAt) {
+      continue;
     }
 
-    const items = [];
-    for (const order of orders) {
-      if (!order.soldAt) continue;
-      const soldDate = new Date(order.soldAt);
+    if (cutoff && soldDate < cutoff) continue;
 
-      const status = (order.status || "").toLowerCase();
-      const fulfillment = (order.fulfillmentStatus || "").toLowerCase();
-      if (status === "shipped" || status === "delivered" || fulfillment === "fulfilled" || order.shippedAt) {
-        continue;
-      }
+    const marketplace = order.marketplace || "Nifty";
+    const lineItems = Array.isArray(order.lineItems) ? order.lineItems : [];
+    const isBundle = lineItems.length > 1;
+    const externalOrderId = String(order.externalMarketplaceOrderId || "").trim();
+    const internalOrderId = String(order.id || "").trim();
+    const primaryOrderId = externalOrderId || internalOrderId;
+    const baseRef = primaryOrderId
+      ? (primaryOrderId.length <= 16 ? primaryOrderId : primaryOrderId.slice(0, 8))
+      : "";
+    for (let idx = 0; idx < lineItems.length; idx++) {
+      const line = lineItems[idx];
+      const lineIndex = idx + 1;
+      const lineItemId = String(line.id || lineIndex);
+      const orderRef = baseRef ? (isBundle ? `${baseRef}-${lineIndex}` : baseRef) : "";
+      const rawTitle = (line.title || "Untitled Product").split("\n")[0].trim();
+      const cleanTitle = rawTitle.slice(0, 80);
+      const parsed = parseInventoryItem(line.sku, cleanTitle, primaryOrderId);
+      const dedupKey =
+        !parsed.hasSku || parsed.systemType === "location"
+          ? `${parsed.hasSku ? "loc" : "nosku"}:${orderRef || primaryOrderId}:${lineItemId}:${cleanTitle.toLowerCase()}`
+          : parsed.dedupKey;
+      const price = line.salePrice || order.totalPrice || order.salePrice || "0.00";
+      const currency = String(line.currency || order.currency || "").toUpperCase();
+      const thumbnailUrl =
+        line.imageUrl ||
+        line.thumbnailUrl ||
+        line.image ||
+        (Array.isArray(line.images) ? line.images[0] : "") ||
+        "";
 
-      // Apply lookback cutoff
-      if (cutoff && soldDate < cutoff) continue;
-
-      const marketplace = order.marketplace || "Nifty";
-      for (const line of order.lineItems || []) {
-        const rawTitle = (line.title || "Untitled Product").split("\n")[0].trim();
-        const cleanTitle = rawTitle.slice(0, 80);
-        const orderId = order.id || "";
-        const parsed = parseInventoryItem(line.sku, cleanTitle, orderId);
-
-        const price = line.salePrice || order.totalPrice || "0.00";
-
-        items.push({
-          skuNum: parsed.skuNum,
-          sku: parsed.skuDisplay,
-          skuDisplay: parsed.skuDisplay,
-          hasSku: parsed.hasSku,
-          systemType: parsed.systemType,
-          locationTag: parsed.locationTag,
-          sortBucket: parsed.sortBucket,
-          dedupKey: parsed.dedupKey,
-          title: cleanTitle,
-          marketplace,
-          price: String(price),
-          soldAt: order.soldAt,
-          orderId
-        });
-      }
+      items.push({
+        skuNum: parsed.skuNum,
+        sku: parsed.skuDisplay,
+        skuDisplay: parsed.skuDisplay,
+        hasSku: parsed.hasSku,
+        systemType: parsed.systemType,
+        locationTag: parsed.locationTag,
+        sortBucket: parsed.sortBucket,
+        dedupKey,
+        title: cleanTitle,
+        marketplace,
+        source: "nifty",
+        thumbnailUrl,
+        price: String(price),
+        currency,
+        soldAt: order.soldAt,
+        orderId: primaryOrderId,
+        orderRef,
+        internalOrderId,
+        lineItemId,
+        isBundle
+      });
     }
+  }
 
-    // Apply inventory storage sorting strategy
-    const savedSortPrefs = await chrome.storage.local.get("sortOrder");
-    const sortOrder = options.sortOrder || savedSortPrefs.sortOrder || "hybrid-desc";
+  return items;
+}
 
-    items.sort((a, b) => {
-      // 1. Smart Hybrid (Default - Numeric Racks -> Bins & Locations -> No SKU)
-      if (sortOrder === "hybrid-desc" || sortOrder === "sku-desc" || !sortOrder) {
-        if (a.sortBucket !== b.sortBucket) {
-          return a.sortBucket - b.sortBucket;
-        }
-        if (a.sortBucket === 1) {
-          if (b.skuNum !== a.skuNum) {
-            return b.skuNum - a.skuNum; // Descending rack numbers
-          }
-          return (a.skuSuffix || "").localeCompare(b.skuSuffix || "");
-        }
-        if (a.sortBucket === 2) {
-          return a.locationTag.localeCompare(b.locationTag, undefined, { numeric: true, sensitivity: 'base' });
-        }
-        return new Date(b.soldAt) - new Date(a.soldAt);
-      }
+async function getDepopStatusSummary() {
+  const [depopTabs, depopCookieToken] = await Promise.all([
+    findDepopTabs(),
+    getDepopAccessTokenFromCookies().catch(() => null),
+  ]);
+  let depopPing = null;
+  if (depopTabs.length > 0) {
+    depopPing = await pingDepopTab(depopTabs[0].id);
+  }
+  const firstDepopUrl = depopTabs[0]?.url || depopTabs[0]?.pendingUrl || "";
+  const isLoggedInSellingHub =
+    (Boolean(depopPing?.isSellingHub) || /\/sellinghub/i.test(firstDepopUrl)) &&
+    !/\/login/i.test(depopPing?.url || firstDepopUrl);
+  const depopAuthenticated = Boolean(
+    depopPing?.hasAuth ||
+    depopCookieToken ||
+    (depopPing?.capturedCount || 0) > 0 ||
+    isLoggedInSellingHub
+  );
+  const depopNeedsRefresh = depopTabs.length > 0 && !depopPing && !depopCookieToken;
+  return {
+    depopAvailable: depopTabs.length > 0 || !!depopCookieToken,
+    depopAuthenticated,
+    depopIsSellingHub: !!depopPing?.isSellingHub || /\/sellinghub/i.test(firstDepopUrl) || (depopTabs.length === 0 && !!depopCookieToken),
+    depopNeedsRefresh,
+    depopPreviewCount: typeof depopPing?.previewCount === "number" ? depopPing.previewCount : null,
+  };
+}
 
-      // 2. Alphanumeric Bins & Locations (A → Z Alphabetical)
-      if (sortOrder === "alpha") {
-        if (a.sortBucket === 3 && b.sortBucket !== 3) return 1;
-        if (b.sortBucket === 3 && a.sortBucket !== 3) return -1;
-        return a.skuDisplay.localeCompare(b.skuDisplay, undefined, { numeric: true, sensitivity: 'base' });
-      }
+async function collectSortedItems(options = {}) {
+  const storedLicense = await chrome.storage.local.get(["isPaid", "userEmail", "syncDestination", "sortOrder", "orderSource"]);
+  const userEmail = (storedLicense.userEmail || "").toLowerCase();
+  const dest = options.destination || storedLicense.syncDestination || "apple";
+  const orderSource = options.orderSource || storedLicense.orderSource || "nifty";
+  const isReviewer = isReviewerEmail(userEmail);
+  const isFreeDepopPrint = Boolean(options.isPrintSheet) && orderSource === "depop";
 
-      // 3. Numeric Sequence Ascending (1 → 999)
-      if (sortOrder === "sku-asc") {
-        if (a.sortBucket !== b.sortBucket) {
-          return a.sortBucket - b.sortBucket;
-        }
-        if (a.sortBucket === 1) {
-          return a.skuNum - b.skuNum;
-        }
-        if (a.sortBucket === 2) {
-          return a.locationTag.localeCompare(b.locationTag, undefined, { numeric: true, sensitivity: 'base' });
-        }
-        return new Date(b.soldAt) - new Date(a.soldAt);
-      }
+  if (!storedLicense.isPaid && !isReviewer && !isFreeDepopPrint) {
+    const err = new Error("PickList Pro ($29.99 one-time) is required for Apple Reminders, Google Tasks, and Nifty multi-channel sync. Depop printable pull sheets are free!");
+    err.isLicenseError = true;
+    throw err;
+  }
 
-      // 4. Platform / Marketplace Grouped (eBay, Poshmark, Mercari, Depop, Etsy, Whatnot)
-      if (sortOrder === "marketplace") {
-        const mComp = (a.marketplace || "").localeCompare(b.marketplace || "");
-        if (mComp !== 0) return mComp;
-        if (a.sortBucket !== b.sortBucket) return a.sortBucket - b.sortBucket;
-        if (a.sortBucket === 1) return b.skuNum - a.skuNum;
-        if (a.sortBucket === 2) return a.locationTag.localeCompare(b.locationTag, undefined, { numeric: true, sensitivity: 'base' });
-        return new Date(b.soldAt) - new Date(a.soldAt);
-      }
+  const sortOrder = options.sortOrder || storedLicense.sortOrder || "hybrid-desc";
+  const sources = [];
+  let items = [];
 
-      // 5. Recent Sold Date (Chronological)
-      if (sortOrder === "recent") {
-        return new Date(b.soldAt) - new Date(a.soldAt);
-      }
+  if (orderSource === "depop") {
+    sources.push("Depop");
+    const depopRes = await fetchDepopOrders(options);
+    items = depopRes.items;
+  } else if (orderSource === "both") {
+    sources.push("Nifty.ai", "Depop");
+    const [niftyItems, depopRes] = await Promise.all([
+      fetchNiftyItems(options, isReviewer),
+      fetchDepopOrders(options).catch(() => ({ items: [] })),
+    ]);
+    items = [...niftyItems, ...depopRes.items];
+  } else {
+    sources.push("Nifty.ai");
+    items = await fetchNiftyItems(options, isReviewer);
+  }
 
-      return 0;
-    });
+  const sortedItems = PickListSku.sortPullItems(items, sortOrder);
+  const matchedSkuCount = sortedItems.filter((it) => it.hasSku).length;
+
+  return {
+    items: sortedItems,
+    sources,
+    orderSource,
+    sortOrder,
+    matchedSkuCount,
+    lookbackHours: options.lookbackHours,
+  };
+}
+
+/**
+ * Main ingestion, normalization, sorting, and dispatch workflow.
+ */
+async function fetchAndSyncOrders(options = {}) {
+  try {
+    const collected = await collectSortedItems(options);
+    const { items, orderSource, matchedSkuCount, lookbackHours } = collected;
 
     if (items.length === 0) {
       const summary = {
@@ -1184,13 +1224,16 @@ async function fetchAndSyncOrders(options = {}) {
         lastItemCount: 0,
         lastCreatedCount: 0,
         lastSkippedCount: 0,
+        lastMatchedSkuCount: 0,
         lastMethod: "none",
+        lastSource: orderSource,
         lastError: null,
         lookbackHours,
+        lastItems: [],
         items: []
       };
       await chrome.storage.local.set(summary);
-      return { success: true, count: 0, created: 0, skipped: 0, method: "none", items: [] };
+      return { success: true, count: 0, created: 0, skipped: 0, matchedSkuCount: 0, method: "none", source: orderSource, items: [] };
     }
 
     // Determine Destination: Apple Reminders vs. Google Tasks
@@ -1218,18 +1261,15 @@ async function fetchAndSyncOrders(options = {}) {
       // Apple Reminders (Bridge or Shortcuts fallback)
       const bridgeStatus = await checkBridgeStatus();
 
-      // Load and prune persisted completed history
+      // Load and prune persisted completed history (also strips poisoned placeholder keys)
       const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
       const nowTs = Date.now();
       const storedCompleted = await chrome.storage.local.get("persistedCompletedKeys");
-      const persistedMap = storedCompleted.persistedCompletedKeys || {};
-      let pruned = false;
-      for (const [k, ts] of Object.entries(persistedMap)) {
-        if (nowTs - ts > SEVEN_DAYS_MS) {
-          delete persistedMap[k];
-          pruned = true;
-        }
-      }
+      const { map: persistedMap, changed: pruned } = PickListSku.sanitizeCompletedKeysMap(
+        storedCompleted.persistedCompletedKeys || {},
+        SEVEN_DAYS_MS,
+        nowTs
+      );
       if (pruned) {
         await chrome.storage.local.set({ persistedCompletedKeys: persistedMap });
       }
@@ -1240,7 +1280,12 @@ async function fetchAndSyncOrders(options = {}) {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              items,
+              items: items.map((it) => ({
+                ...it,
+                title: PickListSku.formatBridgeTitle(it, 80),
+                formattedTitle: PickListSku.formatTaskTitle(it),
+                formattedNotes: PickListSku.formatTaskNotes(it),
+              })),
               clearExisting: false,
               skipCompleted: options.skipCompleted !== false,
               persistedCompletedKeys: Object.keys(persistedMap)
@@ -1252,7 +1297,6 @@ async function fetchAndSyncOrders(options = {}) {
             createdCount = bridgeResult.created !== undefined ? bridgeResult.created : items.length;
             skippedCount = bridgeResult.skipped || 0;
 
-            // Merge back completed keys detected by Apple Reminders
             if (bridgeResult.completedKeys && Array.isArray(bridgeResult.completedKeys)) {
               for (const k of bridgeResult.completedKeys) {
                 persistedMap[k] = nowTs;
@@ -1266,27 +1310,7 @@ async function fetchAndSyncOrders(options = {}) {
       }
 
       if (dispatchMethod !== "bridge") {
-        const textLines = items.map((it) => {
-          let skuDisplay = (it.skuDisplay || "").trim();
-          const rawSku = (it.sku || "").trim();
-          if (!skuDisplay) {
-            if (rawSku.startsWith("[") && rawSku.endsWith("]")) {
-              skuDisplay = rawSku;
-            } else if (["no sku", "none", "n/a", "[no sku]"].includes(rawSku.toLowerCase())) {
-              skuDisplay = "[No SKU]";
-            } else if (rawSku.toLowerCase().startsWith("sku")) {
-              skuDisplay = rawSku;
-            } else if (/^\d+/.test(rawSku)) {
-              skuDisplay = `SKU ${rawSku}`;
-            } else if (rawSku) {
-              skuDisplay = `[${rawSku}]`;
-            } else {
-              skuDisplay = "[No SKU]";
-            }
-          }
-          const cleanTitle = (it.title || "").split("\n")[0].trim();
-          return `${skuDisplay} — ${cleanTitle}`;
-        });
+        const textLines = items.map((it) => PickListSku.formatTaskTitle(it));
         shortcutPayload = textLines.join("\n");
         const shortcutUrl = `shortcuts://run-shortcut?name=SyncPullList&input=text&text=${encodeURIComponent(shortcutPayload)}`;
         chrome.tabs.create({ url: shortcutUrl, active: true }, (tab) => {
@@ -1306,11 +1330,14 @@ async function fetchAndSyncOrders(options = {}) {
       lastItemCount: items.length,
       lastCreatedCount: createdCount,
       lastSkippedCount: skippedCount,
+      lastMatchedSkuCount: matchedSkuCount,
       lastMethod: dispatchMethod,
+      lastSource: orderSource,
       destination,
       lastError: null,
       lookbackHours,
       bridgeDetails: bridgeResult,
+      lastItems: items,
       items: items.slice(0, 15)
     };
     await chrome.storage.local.set(syncSummary);
@@ -1320,7 +1347,9 @@ async function fetchAndSyncOrders(options = {}) {
       count: items.length,
       created: createdCount,
       skipped: skippedCount,
+      matchedSkuCount,
       method: dispatchMethod,
+      source: orderSource,
       destination,
       bridgeResult,
       shortcutPayload: dispatchMethod === "shortcuts" ? shortcutPayload : null,
@@ -1330,7 +1359,9 @@ async function fetchAndSyncOrders(options = {}) {
     console.error("[NiftySync] Error during order sync:", err);
     const friendly = formatFriendlyError(err.message);
     try {
-      await chrome.storage.local.set({ lastError: friendly });
+      const errPatch = { lastError: friendly };
+      if (err.isLicenseError) errPatch.isPaid = false;
+      await chrome.storage.local.set(errPatch);
     } catch (storageErr) {
       console.warn("[NiftySync] Failed to persist error to storage:", storageErr);
     }
@@ -1338,10 +1369,132 @@ async function fetchAndSyncOrders(options = {}) {
   }
 }
 
+// Clear stale Depop error automatically as soon as the user refreshes a Depop tab
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.status !== "complete") return;
+  const tabUrl = tab?.url || "";
+  if (!/^https?:\/\/([^/]+\.)?depop\.com/i.test(tabUrl)) return;
+  chrome.storage.local.get("lastError", (res) => {
+    if (res?.lastError && /depop/i.test(res.lastError)) {
+      chrome.storage.local.remove("lastError").catch(() => {});
+    }
+  });
+});
+
 // -------------------------------------------------------------
 // Message Dispatcher
 // -------------------------------------------------------------
 chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
+  if (req.action === "detectSources") {
+    (async () => {
+      try {
+        const [lastFocusedActive, allTabs, depopTabs, niftyTabs, token, depopCookieToken, stored] = await Promise.all([
+          chrome.tabs.query({ active: true, lastFocusedWindow: true }),
+          chrome.tabs.query({}),
+          findDepopTabs(),
+          chrome.tabs.query({ url: ["https://app.nifty.ai/*"] }),
+          getSessionToken().catch(() => null),
+          getDepopAccessTokenFromCookies().catch(() => null),
+          chrome.storage.local.get(["lastItems", "lastItemCount", "lastMatchedSkuCount", "lastSource", "orderSource", "lastError"]),
+        ]);
+
+        let activeTab = lastFocusedActive?.find((t) => /^https?:/i.test(t.url || t.pendingUrl || ""));
+        if (!activeTab) {
+          activeTab = allTabs.find((t) => t.active && /^https?:/i.test(t.url || t.pendingUrl || ""));
+        }
+        const activeUrl = activeTab?.url || activeTab?.pendingUrl || "";
+        const activeIsDepop = /^https?:\/\/([^/]+\.)?depop\.com/i.test(activeUrl);
+        const activeIsNifty = /^https?:\/\/app\.nifty\.ai/i.test(activeUrl);
+
+        let depopPing = null;
+        if (depopTabs.length > 0) {
+          depopPing = await pingDepopTab(depopTabs[0].id);
+        }
+
+        const firstDepopUrl = depopTabs[0]?.url || depopTabs[0]?.pendingUrl || "";
+        const isLoggedInSellingHub =
+          (Boolean(depopPing?.isSellingHub) || /\/sellinghub/i.test(firstDepopUrl)) &&
+          !/\/login/i.test(depopPing?.url || firstDepopUrl);
+        const depopAuthenticated = Boolean(
+          depopPing?.hasAuth ||
+          depopCookieToken ||
+          (depopPing?.capturedCount || 0) > 0 ||
+          isLoggedInSellingHub
+        );
+        const depopNeedsRefresh = depopTabs.length > 0 && !depopPing && !depopCookieToken;
+        const depopReady = !depopNeedsRefresh && depopAuthenticated;
+
+        if (stored?.lastError) {
+          const errStr = String(stored.lastError);
+          if ((/depop/i.test(errStr) && depopReady) || (/nifty/i.test(errStr) && Boolean(token))) {
+            await chrome.storage.local.remove("lastError").catch(() => {});
+          }
+        }
+
+        const cachedItems = Array.isArray(stored?.lastItems) ? stored.lastItems : [];
+        sendResponse({
+          niftyAvailable: !!token,
+          niftyTabOpen: niftyTabs.length > 0,
+          depopAvailable: depopTabs.length > 0 || !!depopCookieToken,
+          depopAuthenticated,
+          depopIsSellingHub: !!depopPing?.isSellingHub || /\/sellinghub/i.test(firstDepopUrl) || (depopTabs.length === 0 && !!depopCookieToken),
+          depopPreviewCount: typeof depopPing?.previewCount === "number" ? depopPing.previewCount : null,
+          depopNeedsRefresh,
+          activeTabSource: activeIsDepop ? "depop" : (activeIsNifty ? "nifty" : null),
+          cachedItemCount: cachedItems.length || stored?.lastItemCount || 0,
+          cachedMatchedSkuCount: typeof stored?.lastMatchedSkuCount === "number" ? stored.lastMatchedSkuCount : null,
+          cachedSource: stored?.lastSource || stored?.orderSource || "nifty",
+        });
+      } catch (err) {
+        sendResponse({
+          niftyAvailable: false,
+          depopAvailable: false,
+          depopIsSellingHub: false,
+          depopPreviewCount: null,
+          activeTabSource: null,
+          cachedItemCount: 0,
+          error: err.message,
+        });
+      }
+    })();
+    return true;
+  }
+
+  if (req.action === "preparePrintSheet") {
+    (async () => {
+      try {
+        const collected = await collectSortedItems({ ...(req.options || {}), isPrintSheet: true });
+        const payload = {
+          generatedAt: new Date().toISOString(),
+          sources: collected.sources,
+          orderSource: collected.orderSource,
+          sortOrder: collected.sortOrder,
+          matchedSkuCount: collected.matchedSkuCount,
+          items: collected.items,
+        };
+        await chrome.storage.local.set({
+          printSheetPayload: payload,
+          lastItems: collected.items,
+          lastItemCount: collected.items.length,
+          lastMatchedSkuCount: collected.matchedSkuCount,
+          lastSource: collected.orderSource,
+          lastError: null,
+        });
+        await chrome.tabs.create({ url: chrome.runtime.getURL("print.html") });
+        sendResponse({
+          success: true,
+          count: collected.items.length,
+          matchedSkuCount: collected.matchedSkuCount,
+        });
+      } catch (err) {
+        const friendly = formatFriendlyError(err.message);
+        await chrome.storage.local.set({ lastError: friendly }).catch(() => {});
+        sendResponse({ success: false, error: friendly });
+      }
+    })();
+    return true;
+  }
+
   if (req.action === "syncNow") {
     (async () => {
       // Enforce license verification
@@ -1367,6 +1520,10 @@ chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
     (async () => {
       const email = (req.email || "").trim().toLowerCase();
       if (!email) return sendResponse({ paid: false, error: "Email required" });
+      if (isReviewerEmail(email)) {
+        await chrome.storage.local.set({ isPaid: true, userEmail: email });
+        return sendResponse({ paid: true, email });
+      }
       try {
         const verifyUrl = (typeof CONFIG !== "undefined" && CONFIG.LICENSE_VERIFY_URL)
           ? CONFIG.LICENSE_VERIFY_URL
@@ -1460,10 +1617,11 @@ chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
           "items"
         ]);
 
-        const [token, bridge, google, storage] = await Promise.all([
+        const [token, bridge, google, depopStatus, storage] = await Promise.all([
           tokenPromise,
           bridgePromise,
           googlePromise,
+          getDepopStatusSummary().catch(() => ({ depopAvailable: false, depopAuthenticated: false, depopIsSellingHub: false })),
           storagePromise
         ]);
 
@@ -1476,6 +1634,9 @@ chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
           googleData: google?.data || null,
           shortcutInstalled: !!storage?.shortcutInstalled,
           syncDestination: storage?.syncDestination || "apple",
+          depopAvailable: !!depopStatus.depopAvailable,
+          depopAuthenticated: !!depopStatus.depopAuthenticated,
+          depopIsSellingHub: !!depopStatus.depopIsSellingHub,
           completedHistoryCount,
           storage: storage || {}
         });

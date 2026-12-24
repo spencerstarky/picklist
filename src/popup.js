@@ -7,6 +7,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const syncBtn = document.getElementById("syncBtn");
   const btnText = document.getElementById("btnText");
   const btnIcon = document.getElementById("btnIcon");
+  const printBtn = document.getElementById("printBtn");
+  const printBtnText = document.getElementById("printBtnText");
+  const printIcon = document.getElementById("printIcon");
+  const btnSourceNifty = document.getElementById("btnSourceNifty");
+  const btnSourceDepop = document.getElementById("btnSourceDepop");
+  const sourceMetaLine = document.getElementById("sourceMetaLine");
+  const depopSkuHint = document.getElementById("depopSkuHint");
+  const timeframeCard = document.querySelector(".timeframe-card");
   const statusBox = document.getElementById("statusBox");
   const lookbackSelect = document.getElementById("lookbackSelect");
   const customRow = document.getElementById("customRow");
@@ -37,33 +45,79 @@ document.addEventListener("DOMContentLoaded", () => {
   const btnPopupCheckout = document.getElementById("btnPopupCheckout");
   const btnPopupLogin = document.getElementById("btnPopupLogin");
   const badgeVer = document.querySelector(".badge-ver");
+  const niftyProBadge = document.getElementById("niftyProBadge");
+  const depopFreeBadge = document.getElementById("depopFreeBadge");
+  const proInlineHint = document.getElementById("proInlineHint");
+  const linkRestoreFromDepop = document.getElementById("linkRestoreFromDepop");
+  const destControl = document.getElementById("destControl");
+  const pillsRow = document.querySelector(".pills-row");
+  const actionsStack = document.getElementById("actionsStack");
+  const scheduleControlGroup = document.getElementById("scheduleControlGroup");
+
+  let isUserPaid = false;
 
   function setPaidState(isPaid) {
-    if (isPaid) {
+    isUserPaid = Boolean(isPaid);
+    if (isUserPaid) {
       if (paywallContainer) paywallContainer.style.display = "none";
       if (mainControlsContainer) mainControlsContainer.style.display = "";
-      if (syncBtn) syncBtn.disabled = false;
+      if (niftyProBadge) niftyProBadge.style.display = "none";
+      if (depopFreeBadge) depopFreeBadge.style.display = "none";
+      if (proInlineHint) proInlineHint.style.display = "none";
+      if (destControl) destControl.style.display = "";
+      if (syncBtn) {
+        syncBtn.disabled = false;
+        syncBtn.className = "btn-sync";
+      }
+      if (printBtn) {
+        printBtn.disabled = false;
+        printBtn.className = "btn-print-sheet";
+      }
+      if (btnIcon) btnIcon.textContent = "⚡";
+      if (btnText) btnText.textContent = "Sync Pull List Now";
       if (badgeVer) {
         badgeVer.textContent = "✓ PRO";
+        badgeVer.classList.remove("free-mode");
         badgeVer.style.color = "#10b981";
         badgeVer.style.background = "rgba(16, 185, 129, 0.1)";
         badgeVer.style.borderColor = "rgba(16, 185, 129, 0.25)";
         badgeVer.style.fontWeight = "700";
+        badgeVer.title = "PickList Pro Lifetime Active";
       }
     } else {
-      if (paywallContainer) paywallContainer.style.display = "block";
-      if (mainControlsContainer) mainControlsContainer.style.display = "none";
-      if (syncBtn) syncBtn.disabled = true;
+      if (niftyProBadge) niftyProBadge.style.display = "inline-block";
+      if (depopFreeBadge) depopFreeBadge.style.display = "inline-block";
+      if (badgeVer) {
+        badgeVer.textContent = "FREE";
+        badgeVer.classList.add("free-mode");
+        badgeVer.style.color = "";
+        badgeVer.style.background = "";
+        badgeVer.style.borderColor = "";
+        badgeVer.style.fontWeight = "";
+        badgeVer.title = "Free Depop mode · Click to learn about PickList Pro";
+      }
     }
+    updateSourceUI();
+  }
+
+  if (badgeVer) {
+    badgeVer.addEventListener("click", () => {
+      if (!isUserPaid) {
+        chrome.tabs.create({ url: chrome.runtime.getURL("src/onboarding.html#step-3") });
+      }
+    });
+  }
+
+  if (linkRestoreFromDepop) {
+    linkRestoreFromDepop.addEventListener("click", (e) => {
+      e.preventDefault();
+      chrome.tabs.create({ url: chrome.runtime.getURL("src/onboarding.html?restore=true#step-3") });
+    });
   }
 
   // Pre-load from storage cache for instant, zero-flicker UI
   chrome.storage.local.get(["isPaid", "userEmail"], (res) => {
-    if (res && res.isPaid) {
-      setPaidState(true);
-    } else {
-      setPaidState(false);
-    }
+    setPaidState(Boolean(res && res.isPaid));
   });
 
   const stripePaymentLink = (typeof CONFIG !== "undefined" && CONFIG.STRIPE_PAYMENT_LINK)
@@ -72,13 +126,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (btnPopupCheckout) {
     btnPopupCheckout.addEventListener("click", () => {
-      chrome.tabs.create({ url: stripePaymentLink });
+      chrome.tabs.create({ url: chrome.runtime.getURL("src/onboarding.html#step-3") });
     });
   }
 
   if (btnPopupLogin) {
     btnPopupLogin.addEventListener("click", () => {
-      chrome.tabs.create({ url: chrome.runtime.getURL("src/onboarding.html?restore=true") });
+      chrome.tabs.create({ url: chrome.runtime.getURL("src/onboarding.html?restore=true#step-3") });
     });
   }
 
@@ -91,6 +145,215 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   let currentDestination = "apple";
+  let currentOrderSource = "nifty";
+  let sourceInitialized = false;
+  let lastDetect = null;
+  let lastStatusRes = null;
+  let lastKnownCount = 0;
+  let lastKnownMatchedSkuCount = null;
+
+  function updateDepopSkuHint() {
+    if (!depopSkuHint) return;
+    const isDepop = currentOrderSource === "depop";
+    const depopHasItems = lastDetect?.cachedSource === "depop" ? lastKnownCount > 0 : false;
+    const noSkusMatched = lastKnownMatchedSkuCount === 0;
+    const show = isDepop && (
+      (depopHasItems && noSkusMatched) ||
+      (lastDetect?.cachedSource === "depop" && typeof lastDetect?.cachedMatchedSkuCount === "number" && lastDetect.cachedItemCount > 0 && lastDetect.cachedMatchedSkuCount === 0)
+    );
+    depopSkuHint.style.display = show ? "flex" : "none";
+  }
+
+  function updatePrintButtonLabel(count) {
+    if (!printBtnText) return;
+    printBtnText.textContent = count > 0 ? `Print Pull Sheet (${count})` : "Print Pull Sheet";
+  }
+
+  function updateSourceUI() {
+    if (btnSourceNifty && btnSourceDepop) {
+      btnSourceNifty.classList.toggle("active", currentOrderSource === "nifty");
+      btnSourceDepop.classList.toggle("active", currentOrderSource === "depop");
+    }
+
+    const showPaywallOnNifty = !isUserPaid && currentOrderSource === "nifty";
+    if (paywallContainer) {
+      paywallContainer.style.display = showPaywallOnNifty ? "block" : "none";
+    }
+    if (mainControlsContainer) {
+      mainControlsContainer.style.display = showPaywallOnNifty ? "none" : "";
+    }
+
+    if (timeframeCard) {
+      timeframeCard.style.display = currentOrderSource === "depop" ? "none" : "";
+    }
+
+    const isFreeDepop = !isUserPaid && currentOrderSource === "depop";
+
+    if (destControl) {
+      destControl.style.display = isFreeDepop ? "none" : "";
+    }
+
+    if (pillBridge) {
+      pillBridge.style.display = isFreeDepop ? "none" : "";
+    }
+    if (pillsRow) {
+      pillsRow.classList.toggle("single-pill", isFreeDepop);
+    }
+    if (actionsStack) {
+      actionsStack.classList.toggle("print-first", isFreeDepop);
+    }
+    if (scheduleControlGroup) {
+      scheduleControlGroup.style.display = isFreeDepop ? "none" : "";
+    }
+    if (targetListLabel) {
+      targetListLabel.textContent = isFreeDepop
+        ? "Free Printable Pick Lists"
+        : (currentDestination === "google"
+          ? 'Google Tasks: "Daily Pull List"'
+          : 'Reminders: "Daily Pull List"');
+    }
+
+    if (proInlineHint) {
+      proInlineHint.style.display = isFreeDepop ? "block" : "none";
+    }
+
+    if (!isUserPaid && currentOrderSource === "depop") {
+      if (printBtn) {
+        printBtn.disabled = false;
+        printBtn.className = "btn-sync";
+      }
+      if (syncBtn) {
+        syncBtn.disabled = false;
+        syncBtn.className = "btn-locked-secondary";
+      }
+      if (btnIcon) btnIcon.textContent = "🔒";
+      if (btnText) btnText.textContent = "Sync to Reminders / Tasks (Pro)";
+    } else if (isUserPaid) {
+      if (printBtn) {
+        printBtn.disabled = false;
+        printBtn.className = "btn-print-sheet";
+      }
+      if (syncBtn) {
+        syncBtn.disabled = false;
+        syncBtn.className = "btn-sync";
+      }
+      if (btnIcon) btnIcon.textContent = "⚡";
+      if (btnText) btnText.textContent = "Sync Pull List Now";
+    }
+
+    if (currentOrderSource === "depop") {
+      if (referralBox) referralBox.style.display = "none";
+      if (dotNifty && textNifty) {
+        if (lastDetect?.depopAuthenticated) {
+          dotNifty.className = "dot active";
+          textNifty.textContent = lastDetect.depopIsSellingHub ? "Depop Hub Ready" : "Depop Connected";
+        } else if (lastDetect?.depopAvailable) {
+          dotNifty.className = "dot error";
+          textNifty.textContent = "Log In to Depop ↗";
+        } else {
+          dotNifty.className = "dot";
+          textNifty.textContent = "Open Depop ↗";
+        }
+        if (pillNifty) {
+          pillNifty.href = "https://www.depop.com/sellinghub/sold-items/";
+          pillNifty.title = "Open Depop Sold Items";
+        }
+      }
+      if (sourceMetaLine) {
+        const preview = lastDetect?.depopPreviewCount;
+        if (lastDetect?.depopNeedsRefresh) {
+          sourceMetaLine.textContent = "Source: Depop · Refresh Depop tab to scan";
+        } else if (typeof preview === "number" && preview > 0) {
+          sourceMetaLine.textContent = `Source: Depop Selling Hub · ${preview} unshipped detected`;
+        } else if (lastDetect?.depopAvailable) {
+          sourceMetaLine.textContent = lastDetect.depopIsSellingHub
+            ? "Source: Depop Selling Hub"
+            : "Source: Depop · Open /sellinghub/sold-items/";
+        } else {
+          sourceMetaLine.textContent = "Source: Depop · Open depop.com/sellinghub/sold-items/";
+        }
+      }
+      updatePrintButtonLabel(
+        typeof lastDetect?.depopPreviewCount === "number" && lastDetect.depopPreviewCount > 0
+          ? lastDetect.depopPreviewCount
+          : (lastDetect?.cachedSource === "depop" ? lastKnownCount : 0)
+      );
+    } else {
+      if (lastStatusRes) {
+        if (lastStatusRes.authenticated) {
+          dotNifty.className = "dot active";
+          textNifty.textContent = "Nifty Active";
+          if (pillNifty) {
+            pillNifty.href = "https://app.nifty.ai";
+            pillNifty.title = "Click to open Nifty.ai";
+          }
+          if (referralBox) referralBox.style.display = "none";
+        } else {
+          dotNifty.className = "dot error";
+          textNifty.textContent = "Log In Required";
+          if (pillNifty) {
+            pillNifty.href = (typeof CONFIG !== "undefined" && CONFIG.NIFTY_REFERRAL_URL)
+              ? CONFIG.NIFTY_REFERRAL_URL
+              : "https://nifty.ai/?referral=SOURCEDANDSOLD";
+            pillNifty.title = "Click to open Nifty.ai";
+          }
+          if (referralBox) referralBox.style.display = "block";
+        }
+      }
+      if (sourceMetaLine) {
+        sourceMetaLine.textContent = lastDetect?.depopAvailable
+          ? "Source: Nifty.ai (Depop tab also open)"
+          : (isUserPaid ? "Source: Nifty.ai" : "Nifty.ai · PickList Pro");
+      }
+      updatePrintButtonLabel(lastDetect?.cachedSource === "nifty" ? lastKnownCount : 0);
+    }
+
+    clearStaleSourceErrorIfHealthy();
+    updateDepopSkuHint();
+  }
+
+  function resetStatusBox() {
+    if (!statusBox) return;
+    statusBox.textContent = "Ready to sync";
+    statusBox.className = "status-box";
+    statusBox.removeAttribute("title");
+  }
+
+  function clearStaleSourceErrorIfHealthy() {
+    if (!statusBox || !statusBox.classList.contains("error")) return;
+    const msg = statusBox.textContent || "";
+    const isDepopErr = /depop/i.test(msg);
+    const isNiftyErr = /nifty/i.test(msg);
+
+    const depopHealthy = Boolean(lastDetect?.depopAuthenticated && !lastDetect?.depopNeedsRefresh);
+    const niftyHealthy = Boolean(lastStatusRes?.authenticated);
+
+    const shouldClear =
+      (isDepopErr && (depopHealthy || currentOrderSource === "nifty")) ||
+      (isNiftyErr && (niftyHealthy || currentOrderSource === "depop"));
+
+    if (shouldClear) {
+      resetStatusBox();
+      if ((isDepopErr && depopHealthy) || (isNiftyErr && niftyHealthy)) {
+        chrome.storage.local.remove("lastError");
+      }
+    }
+  }
+
+  function setOrderSource(src, persist = true) {
+    currentOrderSource = src === "depop" ? "depop" : "nifty";
+    if (persist) {
+      chrome.storage.local.set({ orderSource: currentOrderSource });
+    }
+    updateSourceUI();
+  }
+
+  if (btnSourceNifty) {
+    btnSourceNifty.addEventListener("click", () => setOrderSource("nifty", true));
+  }
+  if (btnSourceDepop) {
+    btnSourceDepop.addEventListener("click", () => setOrderSource("depop", true));
+  }
 
   // Destination Switcher (Apple Reminders vs. Google Tasks)
   function setDestination(dest) {
@@ -396,9 +659,11 @@ document.addEventListener("DOMContentLoaded", () => {
             btnDestGoogle.classList.toggle("active", currentDestination === "google");
           }
           if (targetListLabel) {
-            targetListLabel.textContent = currentDestination === "google" 
-              ? 'Google Tasks: "Daily Pull List"' 
-              : 'Reminders: "Daily Pull List"';
+            targetListLabel.textContent = (!isUserPaid && currentOrderSource === "depop")
+              ? "Free Printable Pick Lists"
+              : (currentDestination === "google"
+                ? 'Google Tasks: "Daily Pull List"'
+                : 'Reminders: "Daily Pull List"');
           }
         }
 
@@ -441,6 +706,32 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     );
 
+    chrome.runtime.sendMessage({ action: "detectSources" }, (detect) => {
+      if (!chrome.runtime.lastError && detect) {
+        lastDetect = detect;
+        lastKnownCount = detect.cachedItemCount || 0;
+        if (typeof detect.cachedMatchedSkuCount === "number") {
+          lastKnownMatchedSkuCount = detect.cachedMatchedSkuCount;
+        }
+        if (!sourceInitialized) {
+          sourceInitialized = true;
+          if (detect.activeTabSource) {
+            setOrderSource(detect.activeTabSource, false);
+          } else if (!isUserPaid) {
+            // Default unpaid users to Depop so they land directly on free printable pull sheets
+            setOrderSource("depop", false);
+          } else {
+            chrome.storage.local.get("orderSource", (res) => {
+              if (res && res.orderSource) setOrderSource(res.orderSource, false);
+              else updateSourceUI();
+            });
+          }
+        } else {
+          updateSourceUI();
+        }
+      }
+    });
+
     chrome.runtime.sendMessage({ action: "checkStatus" }, (res) => {
       if (chrome.runtime.lastError || !res) {
         textNifty.textContent = "Offline";
@@ -450,22 +741,8 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      // 1. Nifty session status
-      if (res.authenticated) {
-        dotNifty.className = "dot active";
-        textNifty.textContent = "Nifty Active";
-        if (pillNifty) pillNifty.href = "https://app.nifty.ai";
-        if (referralBox) referralBox.style.display = "none";
-      } else {
-        dotNifty.className = "dot error";
-        textNifty.textContent = "Log In Required";
-        if (pillNifty) {
-          pillNifty.href = (typeof CONFIG !== "undefined" && CONFIG.NIFTY_REFERRAL_URL)
-            ? CONFIG.NIFTY_REFERRAL_URL
-            : "https://nifty.ai/?referral=SOURCEDANDSOLD";
-        }
-        if (referralBox) referralBox.style.display = "block";
-      }
+      lastStatusRes = res;
+      updateSourceUI();
 
       // 2. Destination Status (Apple Reminders vs Google Tasks)
       if (currentDestination === "google") {
@@ -501,6 +778,7 @@ document.addEventListener("DOMContentLoaded", () => {
         statusBox.textContent = formatFriendlyError(storage.lastError);
         statusBox.className = "status-box error";
         statusBox.title = "Click to dismiss error";
+        clearStaleSourceErrorIfHealthy();
       } else if (storage.lastSyncTimestamp) {
         const lastDate = new Date(storage.lastSyncTimestamp);
         if (!isNaN(lastDate.getTime())) {
@@ -514,8 +792,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Trigger manual sync
+  // Trigger manual sync (Pro feature — opens upgrade flow for free users)
   syncBtn.addEventListener("click", () => {
+    if (!isUserPaid) {
+      chrome.tabs.create({ url: chrome.runtime.getURL("src/onboarding.html#step-3") });
+      return;
+    }
+
     syncBtn.disabled = true;
     btnIcon.innerHTML = `<span class="spinner"></span>`;
     btnText.textContent = "Syncing...";
@@ -529,6 +812,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const options = {
+      orderSource: currentOrderSource,
       destination: currentDestination,
       lookbackHours,
       sortOrder: sortSelect ? sortSelect.value : "hybrid-desc",
@@ -548,6 +832,17 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       if (res && res.success) {
+        lastKnownCount = res.count || 0;
+        if (typeof res.matchedSkuCount === "number") {
+          lastKnownMatchedSkuCount = res.matchedSkuCount;
+        }
+        updatePrintButtonLabel(lastKnownCount);
+        updateDepopSkuHint();
+        if (sourceMetaLine && currentOrderSource === "depop") {
+          const matched = res.matchedSkuCount !== undefined ? res.matchedSkuCount : 0;
+          sourceMetaLine.textContent = `Source: Depop · ${lastKnownCount} order(s) (${matched} matched SKU)`;
+        }
+
         if (res.shortcutPayload && navigator.clipboard) {
           navigator.clipboard.writeText(res.shortcutPayload).catch(e => console.warn("Clipboard write:", e));
         }
@@ -559,7 +854,9 @@ document.addEventListener("DOMContentLoaded", () => {
           statusBox.textContent = "Pull list is up to date! (no new items)";
           statusBox.className = "status-box";
         } else if (created === 0) {
-          statusBox.textContent = "No orders found in the selected window.";
+          statusBox.textContent = currentOrderSource === "depop"
+            ? "No unshipped Depop orders found."
+            : "No orders found in the selected window.";
           statusBox.className = "status-box";
         } else if (res.method === "shortcuts") {
           statusBox.textContent = `⚡ Sent ${created} item${created === 1 ? "" : "s"} to Apple Shortcuts! Click "Open" in Chrome.`;
@@ -577,6 +874,56 @@ document.addEventListener("DOMContentLoaded", () => {
       refreshStatus();
     });
   });
+
+  // Trigger 1-Click Printable Pull Sheet
+  if (printBtn) {
+    printBtn.addEventListener("click", () => {
+      printBtn.disabled = true;
+      if (printIcon) printIcon.innerHTML = `<span class="spinner" style="border-color: rgba(0,113,227,0.25); border-top-color: #0071e3;"></span>`;
+      if (printBtnText) printBtnText.textContent = "Preparing sheet...";
+      statusBox.textContent = "Building sorted printable pull sheet...";
+      statusBox.className = "status-box";
+      statusBox.removeAttribute("title");
+
+      let lookbackHours = lookbackSelect.value;
+      if (lookbackHours === "custom") {
+        lookbackHours = parseInt(customHoursInput.value, 10) || 24;
+      }
+
+      const options = {
+        orderSource: currentOrderSource,
+        destination: currentDestination,
+        lookbackHours,
+        sortOrder: sortSelect ? sortSelect.value : "hybrid-desc",
+      };
+
+      chrome.runtime.sendMessage({ action: "preparePrintSheet", options }, (res) => {
+        printBtn.disabled = false;
+        if (printIcon) printIcon.textContent = "🖨️";
+
+        if (chrome.runtime.lastError) {
+          updatePrintButtonLabel(lastKnownCount);
+          statusBox.textContent = formatFriendlyError(chrome.runtime.lastError.message || "Failed to prepare pull sheet.");
+          statusBox.className = "status-box error";
+          statusBox.title = "Click to dismiss error";
+          return;
+        }
+
+        if (res && res.success) {
+          lastKnownCount = res.count || 0;
+          updatePrintButtonLabel(lastKnownCount);
+          statusBox.textContent = `🖨️ Opened Pull Sheet (${lastKnownCount} item${lastKnownCount === 1 ? "" : "s"})`;
+          statusBox.className = "status-box success";
+          window.close();
+        } else {
+          updatePrintButtonLabel(lastKnownCount);
+          statusBox.textContent = formatFriendlyError(res?.error || "Failed to generate pull sheet.");
+          statusBox.className = "status-box error";
+          statusBox.title = "Click to dismiss error";
+        }
+      });
+    });
+  }
 
   // Initial status check
   refreshStatus();
