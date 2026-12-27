@@ -706,6 +706,41 @@ document.addEventListener("DOMContentLoaded", () => {
     return msg;
   }
 
+  function renderStatusError(rawMsg) {
+    if (!statusBox) return;
+    const text = formatFriendlyError(rawMsg);
+    statusBox.className = "status-box error";
+    statusBox.title = "Click to dismiss error";
+
+    const depopToken = "depop.com/sellinghub/sold-items/";
+    const idx = text.toLowerCase().indexOf(depopToken);
+    if (idx === -1) {
+      statusBox.textContent = text;
+      return;
+    }
+
+    const wrap = document.createElement("span");
+    const before = text.slice(0, idx);
+    const matched = text.slice(idx, idx + depopToken.length);
+    const after = text.slice(idx + depopToken.length);
+
+    if (before) wrap.appendChild(document.createTextNode(before));
+
+    const link = document.createElement("a");
+    link.href = "https://www.depop.com/sellinghub/sold-items/";
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = `${matched} ↗`;
+    link.addEventListener("click", (e) => {
+      e.stopPropagation();
+    });
+    wrap.appendChild(link);
+
+    if (after) wrap.appendChild(document.createTextNode(after));
+
+    statusBox.replaceChildren(wrap);
+  }
+
   // Click on error box to dismiss
   if (statusBox) {
     statusBox.addEventListener("click", () => {
@@ -900,9 +935,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!preserveStatusBox) {
         const storage = res.storage || {};
         if (storage.lastError) {
-          statusBox.textContent = formatFriendlyError(storage.lastError);
-          statusBox.className = "status-box error";
-          statusBox.title = "Click to dismiss error";
+          renderStatusError(storage.lastError);
           clearStaleSourceErrorIfHealthy();
         } else if (storage.lastSyncTimestamp) {
           const lastDate = new Date(storage.lastSyncTimestamp);
@@ -952,9 +985,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (chrome.runtime.lastError) {
         statusFromLiveAction = true;
-        statusBox.textContent = formatFriendlyError(chrome.runtime.lastError.message || "Failed to communicate with extension.");
-        statusBox.className = "status-box error";
-        statusBox.title = "Click to dismiss error";
+        renderStatusError(chrome.runtime.lastError.message || "Failed to communicate with extension.");
         return;
       }
 
@@ -994,9 +1025,7 @@ document.addEventListener("DOMContentLoaded", () => {
           statusBox.className = "status-box success";
         }
       } else {
-        statusBox.textContent = formatFriendlyError(res?.error || "Sync failed. Check connection.");
-        statusBox.className = "status-box error";
-        statusBox.title = "Click to dismiss error";
+        renderStatusError(res?.error || "Sync failed. Check connection.");
       }
 
       refreshStatus({ preserveStatusBox: true });
@@ -1032,9 +1061,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (chrome.runtime.lastError) {
           statusFromLiveAction = true;
           updatePrintButtonLabel(lastKnownCount);
-          statusBox.textContent = formatFriendlyError(chrome.runtime.lastError.message || "Failed to prepare pull sheet.");
-          statusBox.className = "status-box error";
-          statusBox.title = "Click to dismiss error";
+          renderStatusError(chrome.runtime.lastError.message || "Failed to prepare pull sheet.");
           return;
         }
 
@@ -1048,9 +1075,7 @@ document.addEventListener("DOMContentLoaded", () => {
         } else {
           statusFromLiveAction = true;
           updatePrintButtonLabel(lastKnownCount);
-          statusBox.textContent = formatFriendlyError(res?.error || "Failed to generate pull sheet.");
-          statusBox.className = "status-box error";
-          statusBox.title = "Click to dismiss error";
+          renderStatusError(res?.error || "Failed to generate pull sheet.");
         }
       });
     });
