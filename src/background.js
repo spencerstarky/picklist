@@ -204,14 +204,13 @@ async function getSessionToken() {
  * Checks if the local macOS Python Reminders bridge is active and reachable.
  */
 async function checkBridgeStatus() {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 1200);
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2000);
     const resp = await fetch(`${BRIDGE_URL}/health`, {
       method: "GET",
       signal: controller.signal
     });
-    clearTimeout(timeoutId);
     if (resp.ok) {
       const data = await resp.json();
       return { connected: true, data };
@@ -219,6 +218,8 @@ async function checkBridgeStatus() {
     return { connected: false };
   } catch (err) {
     return { connected: false, error: err.message };
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
@@ -393,47 +394,55 @@ async function refreshGoogleAccessToken(refreshToken) {
     : null;
 
   let data;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 3500);
 
-  if (proxyUrl) {
-    // 1. Production Mode: Cloudflare Auth Proxy (zero secrets in extension bundle)
-    const resp = await fetch(`${proxyUrl}/refresh`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: refreshToken })
-    });
-    data = await resp.json();
-    if (!resp.ok) {
-      throw new Error(data.error_description || data.error || `Token refresh failed (HTTP ${resp.status})`);
+  try {
+    if (proxyUrl) {
+      // 1. Production Mode: Cloudflare Auth Proxy (zero secrets in extension bundle)
+      const resp = await fetch(`${proxyUrl}/refresh`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+        signal: controller.signal
+      });
+      data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.error_description || data.error || `Token refresh failed (HTTP ${resp.status})`);
+      }
+    } else {
+      // 2. Fallback Mode: Direct Google exchange (requires client secret in config)
+      const manifest = chrome.runtime.getManifest();
+      const clientId = manifest.oauth2?.client_id || (typeof CONFIG !== "undefined" ? CONFIG.GOOGLE_CLIENT_ID : "");
+      const clientSecret = (typeof CONFIG !== "undefined" && CONFIG.GOOGLE_CLIENT_SECRET)
+        ? CONFIG.GOOGLE_CLIENT_SECRET
+        : "";
+
+      if (!clientId || !clientSecret) {
+        throw new Error("Google OAuth configuration error: Auth proxy or Client Secret is missing in config.js.");
+      }
+
+      const params = new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        refresh_token: refreshToken,
+        grant_type: "refresh_token"
+      });
+
+      const resp = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: params.toString(),
+        signal: controller.signal
+      });
+
+      data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.error_description || data.error || `Token refresh failed (HTTP ${resp.status})`);
+      }
     }
-  } else {
-    // 2. Fallback Mode: Direct Google exchange (requires client secret in config)
-    const manifest = chrome.runtime.getManifest();
-    const clientId = manifest.oauth2?.client_id || (typeof CONFIG !== "undefined" ? CONFIG.GOOGLE_CLIENT_ID : "");
-    const clientSecret = (typeof CONFIG !== "undefined" && CONFIG.GOOGLE_CLIENT_SECRET)
-      ? CONFIG.GOOGLE_CLIENT_SECRET
-      : "";
-
-    if (!clientId || !clientSecret) {
-      throw new Error("Google OAuth configuration error: Auth proxy or Client Secret is missing in config.js.");
-    }
-
-    const params = new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: refreshToken,
-      grant_type: "refresh_token"
-    });
-
-    const resp = await fetch("https://oauth2.googleapis.com/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: params.toString()
-    });
-
-    data = await resp.json();
-    if (!resp.ok) {
-      throw new Error(data.error_description || data.error || `Token refresh failed (HTTP ${resp.status})`);
-    }
+  } finally {
+    clearTimeout(timeoutId);
   }
 
   const newAccessToken = data.access_token;
@@ -603,8 +612,13 @@ async function getGoogleAuthToken(interactive = false) {
 /**
  * Checks Google Tasks connection status
  */
-async function checkGoogleTasksStatus() {
+async function checkGoogleTasksStatus(liveCheck = true) {
   try {
+    if (!liveCheck) {
+      const stored = await chrome.storage.local.get("googleConnected");
+      return { connected: !!stored.googleConnected };
+    }
+
     const token = await getGoogleAuthToken(false);
     if (!token) {
       const stored = await chrome.storage.local.get("googleConnected");
@@ -612,17 +626,20 @@ async function checkGoogleTasksStatus() {
     }
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3500);
-    const resp = await fetch(`${GOOGLE_TASKS_API}/users/@me/lists`, {
-      headers: { Authorization: `Bearer ${token}` },
-      signal: controller.signal
-    });
-    clearTimeout(timeoutId);
-    if (resp.ok) {
-      const data = await resp.json();
-      return { connected: true, data };
+    const timeoutId = setTimeout(() => controller.abort(), 2500);
+    try {
+      const resp = await fetch(`${GOOGLE_TASKS_API}/users/@me/lists`, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: controller.signal
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        return { connected: true, data };
+      }
+      return { connected: false, error: `Google API returned status ${resp.status}` };
+    } finally {
+      clearTimeout(timeoutId);
     }
-    return { connected: false, error: `Google API returned status ${resp.status}` };
   } catch (err) {
     const stored = await chrome.storage.local.get("googleConnected").catch(() => ({}));
     return { connected: !!stored.googleConnected, error: err.message };
@@ -848,15 +865,32 @@ async function findDepopTabs() {
   });
 }
 
-function pingDepopTab(tabId) {
+function pingDepopTab(tabId, timeoutMs = 600) {
   return new Promise((resolve) => {
-    chrome.tabs.sendMessage(tabId, { action: "depopPing" }, (resp) => {
-      if (chrome.runtime.lastError || !resp) {
-        resolve(null);
-      } else {
-        resolve(resp);
-      }
-    });
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve(null);
+    }, timeoutMs);
+
+    try {
+      chrome.tabs.sendMessage(tabId, { action: "depopPing" }, (resp) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (chrome.runtime.lastError || !resp) {
+          resolve(null);
+        } else {
+          resolve(resp);
+        }
+      });
+    } catch (_) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(null);
+    }
   });
 }
 
@@ -1140,7 +1174,7 @@ async function getDepopStatusSummary() {
     getDepopAccessTokenFromCookies().catch(() => null),
   ]);
   let depopPing = null;
-  if (depopTabs.length > 0) {
+  if (depopTabs.length > 0 && !depopTabs[0].discarded) {
     depopPing = await pingDepopTab(depopTabs[0].id);
   }
   const firstDepopUrl = depopTabs[0]?.url || depopTabs[0]?.pendingUrl || "";
@@ -1407,7 +1441,7 @@ chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
         const activeIsNifty = /^https?:\/\/app\.nifty\.ai/i.test(activeUrl);
 
         let depopPing = null;
-        if (depopTabs.length > 0) {
+        if (depopTabs.length > 0 && !depopTabs[0].discarded) {
           depopPing = await pingDepopTab(depopTabs[0].id);
         }
 
@@ -1604,10 +1638,7 @@ chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
   if (req.action === "checkStatus") {
     (async () => {
       try {
-        const tokenPromise = getSessionToken().catch(() => null);
-        const bridgePromise = checkBridgeStatus().catch(() => ({ connected: false }));
-        const googlePromise = checkGoogleTasksStatus().catch(() => ({ connected: false }));
-        const storagePromise = chrome.storage.local.get([
+        const storage = await chrome.storage.local.get([
           "syncDestination",
           "shortcutInstalled",
           "googleConnected",
@@ -1621,13 +1652,13 @@ chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
           "persistedCompletedKeys",
           "items"
         ]);
+        const activeDest = storage?.syncDestination || "apple";
 
-        const [token, bridge, google, depopStatus, storage] = await Promise.all([
-          tokenPromise,
-          bridgePromise,
-          googlePromise,
-          getDepopStatusSummary().catch(() => ({ depopAvailable: false, depopAuthenticated: false, depopIsSellingHub: false })),
-          storagePromise
+        const [token, bridge, google, depopStatus] = await Promise.all([
+          getSessionToken().catch(() => null),
+          checkBridgeStatus().catch(() => ({ connected: false })),
+          checkGoogleTasksStatus(activeDest === "google").catch(() => ({ connected: !!storage?.googleConnected })),
+          getDepopStatusSummary().catch(() => ({ depopAvailable: false, depopAuthenticated: false, depopIsSellingHub: false }))
         ]);
 
         const completedHistoryCount = Object.keys(storage?.persistedCompletedKeys || {}).length;
@@ -1638,7 +1669,7 @@ chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
           googleConnected: google?.connected || !!storage?.googleConnected,
           googleData: google?.data || null,
           shortcutInstalled: !!storage?.shortcutInstalled,
-          syncDestination: storage?.syncDestination || "apple",
+          syncDestination: activeDest,
           depopAvailable: !!depopStatus.depopAvailable,
           depopAuthenticated: !!depopStatus.depopAuthenticated,
           depopIsSellingHub: !!depopStatus.depopIsSellingHub,
@@ -1670,23 +1701,51 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
     const {
       isPaid = false,
       scheduledTime = "8",
+      scheduledCustomTime = "08:00",
+      scheduledDays = "weekdays",
       savedLookback = "auto",
       savedCustomHours = 24
-    } = await chrome.storage.local.get(["isPaid", "scheduledTime", "savedLookback", "savedCustomHours"]);
+    } = await chrome.storage.local.get([
+      "isPaid",
+      "scheduledTime",
+      "scheduledCustomTime",
+      "scheduledDays",
+      "savedLookback",
+      "savedCustomHours"
+    ]);
 
     if (!isPaid || scheduledTime === "off") return;
 
-    const targetHour = parseInt(scheduledTime, 10);
     const now = new Date();
-    const currentHour = now.getHours();
-    const currentDay = now.getDay(); // 1 = Mon, ..., 5 = Fri
+    const currentDay = now.getDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
+    const isScheduledDay =
+      scheduledDays === "daily"
+        ? true
+        : scheduledDays === "mon-sat"
+          ? currentDay >= 1 && currentDay <= 6
+          : currentDay >= 1 && currentDay <= 5;
 
-    if (currentHour >= targetHour && currentDay >= 1 && currentDay <= 5) {
+    let targetMinutes = 8 * 60;
+    if (scheduledTime === "custom") {
+      const m = String(scheduledCustomTime || "").match(/^(\d{1,2}):(\d{2})$/);
+      if (m) {
+        const hh = Math.min(23, Math.max(0, parseInt(m[1], 10)));
+        const mm = Math.min(59, Math.max(0, parseInt(m[2], 10)));
+        targetMinutes = hh * 60 + mm;
+      }
+    } else {
+      const parsedHour = parseInt(scheduledTime, 10);
+      targetMinutes = (Number.isFinite(parsedHour) ? parsedHour : 8) * 60;
+    }
+
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+    if (isScheduledDay && currentMinutes >= targetMinutes) {
       const todayStr = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
       const { lastAlarmRunDate } = await chrome.storage.local.get("lastAlarmRunDate");
 
       if (lastAlarmRunDate !== todayStr) {
-        console.log(`[NiftySync] Executing scheduled ${targetHour}:00 weekday sync (or catch-up on wake) for ${todayStr}...`);
+        console.log(`[NiftySync] Executing scheduled sync (${scheduledTime === "custom" ? scheduledCustomTime : `${scheduledTime}:00`}, ${scheduledDays}) for ${todayStr}...`);
         await chrome.storage.local.set({ lastAlarmRunDate: todayStr });
 
         let lookback = savedLookback;

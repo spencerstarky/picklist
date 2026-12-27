@@ -20,6 +20,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const customRow = document.getElementById("customRow");
   const customHoursInput = document.getElementById("customHoursInput");
   const scheduleSelect = document.getElementById("scheduleSelect");
+  const customScheduleRow = document.getElementById("customScheduleRow");
+  const customScheduleTime = document.getElementById("customScheduleTime");
+  const scheduleDaysRow = document.getElementById("scheduleDaysRow");
+  const scheduleDaysSelect = document.getElementById("scheduleDaysSelect");
   const sortSelect = document.getElementById("sortSelect");
   const dotNifty = document.getElementById("dotNifty");
   const textNifty = document.getElementById("textNifty");
@@ -553,17 +557,79 @@ document.addEventListener("DOMContentLoaded", () => {
     updateLookbackPreview();
   });
 
+  function formatTime24To12(timeStr) {
+    const m = String(timeStr || "").match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return timeStr || "8:00 AM";
+    const h24 = parseInt(m[1], 10);
+    const mm = m[2];
+    const suffix = h24 >= 12 ? "PM" : "AM";
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    return `${h12}:${mm} ${suffix}`;
+  }
+
+  function updateScheduleSubControls() {
+    if (!scheduleSelect) return;
+    if (customScheduleRow) {
+      customScheduleRow.style.display = scheduleSelect.value === "custom" ? "block" : "none";
+    }
+    if (scheduleDaysRow) {
+      scheduleDaysRow.style.display = scheduleSelect.value === "off" ? "none" : "block";
+    }
+  }
+
   // Save schedule preference on change
   scheduleSelect.addEventListener("change", () => {
     chrome.storage.local.set({ scheduledTime: scheduleSelect.value });
-    const label = scheduleSelect.options[scheduleSelect.selectedIndex].text;
-    statusBox.textContent = `Schedule updated to ${label}`;
+    updateScheduleSubControls();
+    let msg;
+    if (scheduleSelect.value === "off") {
+      msg = "Auto-send turned off (manual only)";
+    } else if (scheduleSelect.value === "custom") {
+      const formatted = formatTime24To12(customScheduleTime ? customScheduleTime.value : "08:00");
+      msg = `Schedule updated to ${formatted}`;
+    } else {
+      const label = scheduleSelect.options[scheduleSelect.selectedIndex].text;
+      msg = `Schedule updated to ${label}`;
+    }
+    statusBox.textContent = msg;
     statusBox.className = "status-box success";
     setTimeout(() => {
-      statusBox.textContent = "Ready to sync";
-      statusBox.className = "status-box";
+      if (!statusFromLiveAction) {
+        statusBox.textContent = "Ready to sync";
+        statusBox.className = "status-box";
+      }
     }, 2500);
   });
+
+  if (customScheduleTime) {
+    customScheduleTime.addEventListener("change", () => {
+      const val = customScheduleTime.value || "08:00";
+      chrome.storage.local.set({ scheduledCustomTime: val });
+      statusBox.textContent = `Schedule updated to ${formatTime24To12(val)}`;
+      statusBox.className = "status-box success";
+      setTimeout(() => {
+        if (!statusFromLiveAction) {
+          statusBox.textContent = "Ready to sync";
+          statusBox.className = "status-box";
+        }
+      }, 2500);
+    });
+  }
+
+  if (scheduleDaysSelect) {
+    scheduleDaysSelect.addEventListener("change", () => {
+      chrome.storage.local.set({ scheduledDays: scheduleDaysSelect.value });
+      const label = scheduleDaysSelect.options[scheduleDaysSelect.selectedIndex].text;
+      statusBox.textContent = `Auto-send days: ${label}`;
+      statusBox.className = "status-box success";
+      setTimeout(() => {
+        if (!statusFromLiveAction) {
+          statusBox.textContent = "Ready to sync";
+          statusBox.className = "status-box";
+        }
+      }, 2500);
+    });
+  }
 
   // Save sort order preference on change
   if (sortSelect) {
@@ -657,7 +723,19 @@ document.addEventListener("DOMContentLoaded", () => {
   function refreshStatus(opts = {}) {
     const preserveStatusBox = Boolean(opts && opts.preserveStatusBox);
     chrome.storage.local.get(
-      ["syncDestination", "savedLookback", "savedCustomHours", "scheduledTime", "sortOrder", "lastSyncTimestamp"],
+      [
+        "syncDestination",
+        "savedLookback",
+        "savedCustomHours",
+        "scheduledTime",
+        "scheduledCustomTime",
+        "scheduledDays",
+        "sortOrder",
+        "lastSyncTimestamp",
+        "lastCreatedCount",
+        "lastItemCount",
+        "lastError"
+      ],
       (prefs) => {
         lastSyncTimestampCached = prefs.lastSyncTimestamp || null;
 
@@ -673,6 +751,18 @@ document.addEventListener("DOMContentLoaded", () => {
               : (currentDestination === "google"
                 ? 'Google Tasks: "Daily Pull List"'
                 : 'Reminders: "Daily Pull List"');
+          }
+        }
+
+        // Render cached last-sync status immediately so popup feels instant on open
+        if (!preserveStatusBox && !statusFromLiveAction && !prefs.lastError && prefs.lastSyncTimestamp) {
+          const lastDate = new Date(prefs.lastSyncTimestamp);
+          if (!isNaN(lastDate.getTime())) {
+            const count = prefs.lastCreatedCount !== undefined ? prefs.lastCreatedCount : (prefs.lastItemCount || 0);
+            const itemWord = count === 1 ? "item" : "items";
+            statusBox.textContent = `✓ Last synced ${formatTimeDescription(lastDate)} (${count} ${itemWord})`;
+            statusBox.className = "status-box success";
+            statusBox.removeAttribute("title");
           }
         }
 
@@ -707,6 +797,13 @@ document.addEventListener("DOMContentLoaded", () => {
         if (prefs.scheduledTime) {
           scheduleSelect.value = prefs.scheduledTime;
         }
+        if (customScheduleTime) {
+          customScheduleTime.value = prefs.scheduledCustomTime || "08:00";
+        }
+        if (scheduleDaysSelect) {
+          scheduleDaysSelect.value = prefs.scheduledDays || "weekdays";
+        }
+        updateScheduleSubControls();
         if (prefs.sortOrder && sortSelect) {
           sortSelect.value = prefs.sortOrder;
         }
@@ -741,7 +838,25 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
+    let checkStatusCompleted = false;
+    const statusTimeoutId = setTimeout(() => {
+      if (checkStatusCompleted) return;
+      checkStatusCompleted = true;
+      if (textNifty && textNifty.textContent === "Checking Nifty...") {
+        textNifty.textContent = "Retry Status";
+        if (dotNifty) dotNifty.className = "dot";
+      }
+      if (textBridge && textBridge.textContent === "Checking Status...") {
+        textBridge.textContent = currentDestination === "google" ? "Connect Google ↗" : "Setup Reminders ↗";
+        if (dotBridge) dotBridge.className = "dot";
+      }
+    }, 4000);
+
     chrome.runtime.sendMessage({ action: "checkStatus" }, (res) => {
+      if (checkStatusCompleted) return;
+      checkStatusCompleted = true;
+      clearTimeout(statusTimeoutId);
+
       if (chrome.runtime.lastError || !res) {
         textNifty.textContent = "Offline";
         textBridge.textContent = "Offline";
