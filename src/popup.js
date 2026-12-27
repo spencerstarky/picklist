@@ -249,15 +249,15 @@ document.addEventListener("DOMContentLoaded", () => {
     if (currentOrderSource === "depop") {
       if (referralBox) referralBox.style.display = "none";
       if (dotNifty && textNifty) {
-        if (lastDetect?.depopAuthenticated) {
+        if (lastDetect?.depopIsSellingHub && lastDetect?.depopAuthenticated) {
           dotNifty.className = "dot active";
-          textNifty.textContent = lastDetect.depopIsSellingHub ? "Depop Hub Ready" : "Depop Connected";
-        } else if (lastDetect?.depopAvailable) {
+          textNifty.textContent = "Depop Hub Ready";
+        } else if (lastDetect?.depopIsSellingHub && !lastDetect?.depopAuthenticated) {
           dotNifty.className = "dot error";
           textNifty.textContent = "Log In to Depop ↗";
         } else {
           dotNifty.className = "dot";
-          textNifty.textContent = "Open Depop ↗";
+          textNifty.textContent = "Open Depop Sold Items ↗";
         }
         if (pillNifty) {
           pillNifty.href = "https://www.depop.com/sellinghub/sold-items/";
@@ -1036,7 +1036,12 @@ document.addEventListener("DOMContentLoaded", () => {
   if (printBtn) {
     printBtn.addEventListener("click", () => {
       printBtn.disabled = true;
-      if (printIcon) printIcon.innerHTML = `<span class="spinner" style="border-color: rgba(0,113,227,0.25); border-top-color: #0071e3;"></span>`;
+      const isPrimaryBlue = printBtn.classList.contains("btn-sync");
+      if (printIcon) {
+        printIcon.innerHTML = isPrimaryBlue
+          ? `<span class="spinner"></span>`
+          : `<span class="spinner" style="border-color: rgba(0,113,227,0.25); border-top-color: #0071e3;"></span>`;
+      }
       if (printBtnText) printBtnText.textContent = "Preparing sheet...";
       statusBox.textContent = "Building sorted printable pull sheet...";
       statusBox.className = "status-box";
@@ -1054,7 +1059,26 @@ document.addEventListener("DOMContentLoaded", () => {
         sortOrder: sortSelect ? sortSelect.value : "hybrid-desc",
       };
 
+      let printCompleted = false;
+      const printTimeoutId = setTimeout(() => {
+        if (printCompleted) return;
+        printCompleted = true;
+        printBtn.disabled = false;
+        if (printIcon) printIcon.textContent = "🖨️";
+        updatePrintButtonLabel(lastKnownCount);
+        statusFromLiveAction = true;
+        renderStatusError(
+          currentOrderSource === "depop"
+            ? "Open your Depop sold items tab (depop.com/sellinghub/sold-items/) and try again."
+            : "Timed out preparing pull sheet. Please try again."
+        );
+      }, 12000);
+
       chrome.runtime.sendMessage({ action: "preparePrintSheet", options }, (res) => {
+        if (printCompleted) return;
+        printCompleted = true;
+        clearTimeout(printTimeoutId);
+
         printBtn.disabled = false;
         if (printIcon) printIcon.textContent = "🖨️";
 

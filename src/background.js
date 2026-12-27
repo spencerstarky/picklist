@@ -894,17 +894,34 @@ function pingDepopTab(tabId, timeoutMs = 600) {
   });
 }
 
-function sendExtractDepopMessage(tabId, options) {
+function sendExtractDepopMessage(tabId, options, timeoutMs = 6000) {
   return new Promise((resolve, reject) => {
-    chrome.tabs.sendMessage(tabId, { action: "extractDepopOrders", options }, (resp) => {
-      if (chrome.runtime.lastError) {
-        reject(new Error("Please refresh your Depop Selling Hub tab and try again."));
-      } else if (!resp || !resp.success) {
-        reject(new Error(resp?.error || "Failed to extract orders from Depop."));
-      } else {
-        resolve(resp);
-      }
-    });
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error("Please refresh your Depop Selling Hub tab and try again."));
+    }, timeoutMs);
+
+    try {
+      chrome.tabs.sendMessage(tabId, { action: "extractDepopOrders", options }, (resp) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (chrome.runtime.lastError) {
+          reject(new Error("Please refresh your Depop Selling Hub tab and try again."));
+        } else if (!resp || !resp.success) {
+          reject(new Error(resp?.error || "Failed to extract orders from Depop."));
+        } else {
+          resolve(resp);
+        }
+      });
+    } catch (_) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(new Error("Please refresh your Depop Selling Hub tab and try again."));
+    }
   });
 }
 
@@ -937,6 +954,8 @@ async function fetchDepopReceiptsDirectly(customPrefix = "") {
     return !status && Array.isArray(r.parcels) && r.parcels.some((p) => String(p?.parcel_status || "").toUpperCase() === "AWAITING_SHIPPING");
   };
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 3000);
   try {
     const resp = await fetch(baseEndpoint, {
       method: "GET",
@@ -945,7 +964,9 @@ async function fetchDepopReceiptsDirectly(customPrefix = "") {
         Authorization: authHeader,
         Accept: "application/json",
       },
+      signal: controller.signal,
     });
+    clearTimeout(timeoutId);
     if (!resp.ok) return null;
     const data = await resp.json();
     const firstObjects = Array.isArray(data?.objects) ? data.objects : [];
@@ -987,16 +1008,20 @@ async function fetchDepopReceiptsDirectly(customPrefix = "") {
     };
   } catch (_) {
     return null;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
 async function fetchDepopOrders(options = {}) {
   const tabs = await findDepopTabs();
-  const hasSellingHubTab = tabs.some((t) => /\/sellinghub/i.test(t.url || t.pendingUrl || ""));
+  const sellingHubTabs = tabs.filter(
+    (t) => !t.discarded && /\/sellinghub/i.test(t.url || t.pendingUrl || "")
+  );
   const customPrefix = options.customSkuPrefix || "";
 
   let lastErr = null;
-  for (const tab of tabs) {
+  for (const tab of sellingHubTabs) {
     try {
       const resp = await sendExtractDepopMessage(tab.id, {
         customPrefix,
@@ -1016,7 +1041,7 @@ async function fetchDepopOrders(options = {}) {
     return direct;
   }
 
-  if (!tabs.length || !hasSellingHubTab) {
+  if (!sellingHubTabs.length) {
     throw new Error("Open your Depop sold items tab (depop.com/sellinghub/sold-items/) in Chrome first.");
   }
   if (lastErr && /Failed to fetch|NetworkError|Illegal invocation/i.test(lastErr.message || "")) {
