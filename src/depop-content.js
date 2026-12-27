@@ -200,15 +200,16 @@
     chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
       if (!req) return;
       if (req.action === "depopPing") {
+        const onSellingHub = isSellingHubLocation(location.href);
         requestMainWorldSummary(200)
           .then((summary) => {
             const fallbackCount = summary.capturedCount > 0
               ? summary.unshippedCount
-              : scrapeRenderedOrders(document, location.origin).length;
+              : (onSellingHub ? scrapeRenderedOrders(document, location.origin).length : 0);
             sendResponse({
               ok: true,
               url: location.href,
-              isSellingHub: isSellingHubLocation(location.href),
+              isSellingHub: onSellingHub,
               previewCount: fallbackCount,
               hasAuth: Boolean(summary.hasAuth),
               capturedCount: Number(summary.capturedCount || 0),
@@ -218,8 +219,8 @@
             sendResponse({
               ok: true,
               url: location.href,
-              isSellingHub: isSellingHubLocation(location.href),
-              previewCount: scrapeRenderedOrders(document, location.origin).length,
+              isSellingHub: onSellingHub,
+              previewCount: onSellingHub ? scrapeRenderedOrders(document, location.origin).length : 0,
               hasAuth: false,
               capturedCount: 0,
             });

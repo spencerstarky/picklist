@@ -992,6 +992,7 @@ async function fetchDepopReceiptsDirectly(customPrefix = "") {
 
 async function fetchDepopOrders(options = {}) {
   const tabs = await findDepopTabs();
+  const hasSellingHubTab = tabs.some((t) => /\/sellinghub/i.test(t.url || t.pendingUrl || ""));
   const customPrefix = options.customSkuPrefix || "";
 
   let lastErr = null;
@@ -1015,8 +1016,11 @@ async function fetchDepopOrders(options = {}) {
     return direct;
   }
 
-  if (!tabs.length) {
+  if (!tabs.length || !hasSellingHubTab) {
     throw new Error("Open your Depop sold items tab (depop.com/sellinghub/sold-items/) in Chrome first.");
+  }
+  if (lastErr && /Failed to fetch|NetworkError|Illegal invocation/i.test(lastErr.message || "")) {
+    throw new Error("Could not read orders from the Depop tab. Please refresh depop.com/sellinghub/sold-items/ and try again.");
   }
   throw lastErr || new Error("Could not read orders from the Depop tab. Please refresh depop.com/sellinghub/sold-items/.");
 }

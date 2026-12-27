@@ -191,7 +191,9 @@
       };
     }
 
-    const fetchFn = origFetchRef || (typeof window !== "undefined" ? window.fetch.bind(window) : fetch);
+    const fetchFn = origFetchRef
+      ? origFetchRef.bind(window)
+      : (typeof window !== "undefined" ? window.fetch.bind(window) : fetch);
     try {
       const resp = await fetchFn(RECEIPTS_ENDPOINT, {
         method: "GET",
@@ -272,11 +274,14 @@
           usedFallback: true,
         };
       }
+      const onSellingHub = typeof location !== "undefined" && /\/sellinghub/i.test(location.href || "");
       return {
         ok: false,
         receipts: [],
         hasAuth: true,
-        error: err?.message || "Failed to fetch Depop receipts.",
+        error: onSellingHub
+          ? "Could not load Depop orders. Refresh your Depop Selling Hub tab and try again."
+          : "Open your Depop sold items tab (depop.com/sellinghub/sold-items/) and try again.",
       };
     }
   }
