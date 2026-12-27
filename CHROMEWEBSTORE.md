@@ -5,7 +5,7 @@
 ## Store Listing
 
 **Extension Name** [REQUIRED]
-PickList : Daily Order Pulls for Nifty
+PickList: Order Pick Lists for Depop & Nifty
 
 **Short Name** [RECOMMENDED]
 PickList
