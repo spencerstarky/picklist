@@ -1,6 +1,6 @@
 # Chrome Web Store Listing — PickList
 
-> Last Updated: 2026-12-24
+> Last Updated: 2026-12-27
 
 ## Store Listing
 
@@ -24,8 +24,8 @@ Free Forever (Depop Printable Pick Lists):
 
 PickList Pro ($29.99 one-time):
 - Everything in Free Depop Printable Pick Lists.
-- Native Apple Reminders and Google Tasks mobile sync for both Depop and Nifty.ai ("Daily Pull List" on Mac, iPhone, iPad, Android, Windows, and ChromeOS).
-- Full 6-marketplace Nifty.ai sync across eBay, Poshmark, Mercari, Depop, Etsy, and Whatnot with real marketplace order IDs.
+- Native Apple Reminders and Google Tasks sync for both Depop and Nifty.ai so you can check off pulled items from your phone or desktop.
+- Multi-channel Nifty.ai order sync with real marketplace order numbers across all connected stores.
 - Completed-item memory so pulled orders do not come back on your next sync.
 - Configurable weekday auto-sync.
 
@@ -57,7 +57,7 @@ English
 | Screenshot 1 [REQUIRED] | 1280×800 PNG | ✅ Ready | icons/screenshot-devices-1280x800.png |
 | Screenshot 2 [RECOMMENDED] | 1280×800 PNG | ✅ Ready | icons/screenshot-2-1280x800.png |
 | Screenshot 3 [RECOMMENDED] | 1280×800 PNG | ✅ Ready | icons/screenshot-3-1280x800.png |
-| Depop & 4×6 PDF Screenshot | 1280×800 PNG | ⬜ Refresh before v1.2.0 submit | |
+| Depop & 4×6 PDF Screenshot | 1280×800 PNG | ✅ Ready | icons/screenshot-depop-1280x800.png |
 | Small Promo Tile [RECOMMENDED] | 440×280 | ⬜ Optional | |
 
 ### Screenshot Notes
@@ -140,4 +140,4 @@ picklist.help@gmail.com
 |---------|------|---------|--------|
 | 1.0.0 | 2026-11-10 | Initial public store release with automated bridge and descending SKU sorting | Live |
 | 1.0.1 | 2026-11-11 | Human-friendly error translation, disk space recovery handling, Nifty prerequisite notices, and partner deal flow | Live |
-| 1.2.0 | 2026-12-24 | Free Depop printable pick lists (4x6" thermal & 8.5x11" PDF) with $29.99 one-time PickList Pro for Apple Reminders, Google Tasks & 6-marketplace Nifty.ai sync; external marketplace order IDs; hashtag-safe SKU auto-detection; real brand icons; stale-error auto-clearing; and hardened reviewer mode | Ready for submission |
+| 1.2.0 | 2026-12-27 | Free Depop printable pick lists (4x6" thermal & 8.5x11" PDF) with $29.99 one-time PickList Pro for Apple Reminders, Google Tasks & multi-channel Nifty.ai sync; external marketplace order IDs; hashtag-safe SKU auto-detection; expanded auto-send schedule; real brand icons; stale-error auto-clearing; hardened reviewer mode; cleaned Detailed Description for Yellow Argon keyword-spam policy | Resubmitting |
