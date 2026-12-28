@@ -1,5 +1,22 @@
 [
   {
+    "slug": "picklist-v1-2-free-depop-4x6-thermal-pull-sheets-direct-selling-hub-sync",
+    "title": "PickList v1.2: Free Depop 4x6 Thermal Pull Sheets & Direct Selling Hub Sync",
+    "description": "PickList v1.2 adds direct Depop Selling Hub support, hashtag-safe SKU detection, and free 4x6 thermal and letter PDF pull sheets in Chrome.",
+    "pillar": "PickList Direct",
+    "keyword": "depop pick list chrome extension",
+    "publishedAt": "2026-12-28",
+    "updatedAt": "2026-12-28",
+    "readTime": "2 min read",
+    "image": "/blog/images/picklist-v12-hero-banner.png",
+    "notionUrl": "https://app.notion.com/p/PickList-v1-2-Free-Depop-4x6-Thermal-Pull-Sheets-Direct-Selling-Hub-Sync-44098c09db3d814aa0e3c09a656709b8",
+    "notionPageId": "44098c09-db3d-814a-a0e3-c09a656709b8",
+    "notionEditedAt": "2026-12-28T14:51:00.000Z",
+    "coverTitle": "PickList V1.2",
+    "coverMockup": "/src/images/iphone-mockup-reminders.png",
+    "coverMockupStyle": "phone"
+  },
+  {
     "slug": "how-to-add-skus-on-depop",
     "title": "How to Add SKUs on Depop (And Pull Orders Faster)",
     "description": "Learn how to add SKUs to Depop listings so PickList sorts your daily pull lists, or keep SKUs private across marketplaces using Nifty AI.",
