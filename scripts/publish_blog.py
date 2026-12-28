@@ -581,11 +581,10 @@ def blocks_to_article_html(
                 caption = rich_text_to_plain(payload.get("caption", [])).strip()
                 alt_text = html.escape(caption or slug.replace("-", " "), quote=True)
                 src = raw_url
-                if download_images:
-                    try:
-                        src = download_notion_image(raw_url, slug, image_idx)
-                    except Exception as exc:
-                        print(f"[warn] Could not download image {image_idx} for {slug}: {exc}", file=sys.stderr)
+                try:
+                    src = _url_to_site_path_or_download(raw_url, slug, image_idx, download_images)
+                except Exception as exc:
+                    print(f"[warn] Could not download image {image_idx} for {slug}: {exc}", file=sys.stderr)
                 cap_html = f"<figcaption>{html.escape(caption)}</figcaption>" if caption else ""
                 html_parts.append(
                     f'<figure class="article-figure"><img src="{html.escape(src, quote=True)}" alt="{alt_text}" loading="lazy">{cap_html}</figure>'

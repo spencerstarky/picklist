@@ -342,8 +342,21 @@ def load_media_library(notion: NotionClient, media_db_id: str) -> list:
                 for t in (props.get("Tags", {}).get("multi_select") or [])
                 if t and t.get("name")
             ]
+            public_url = (props.get("Public URL") or {}).get("url") or ""
+            if not public_url:
+                for fobj in (props.get("Image") or {}).get("files") or []:
+                    if fobj.get("type") == "external":
+                        ext_url = (fobj.get("external") or {}).get("url") or ""
+                        if ext_url:
+                            public_url = ext_url
+                            break
             if name:
-                assets.append({"name": name, "description": description, "tags": tags})
+                assets.append({
+                    "name": name,
+                    "description": description,
+                    "tags": tags,
+                    "public_url": public_url.strip(),
+                })
         return assets
     except NotionAPIError as exc:
         print(f"[warn] Could not load Media & Screenshot Library ({exc}).", file=sys.stderr)
@@ -441,7 +454,7 @@ def build_user_prompt(idea: dict, kb_docs: list, anecdotes: list, media_assets: 
 {anec_text}
 
 ### Available Media & Screenshot Library
-(Optionally insert 1–2 relevant `[IMAGE: <exact Name>]` tags on their own line where a real product screenshot or visual strengthens the section. Only pick names from the list below; do not invent image names or force logos where they don't add value.)
+(Insert 1–2 relevant `[IMAGE: <exact Name>]` tags on their own line where a real product screenshot or visual strengthens the section. Only pick names from the list below; do not invent image names or force logos where they don't add value.)
 {media_text}
 
 ### SEO & AI-Search (GEO/AEO) Structure Requirements
@@ -651,7 +664,7 @@ def _normalize_code_language(lang: str) -> str:
     return mapped if mapped in supported else "plain text"
 
 
-def markdown_to_notion_blocks(markdown_text: str) -> list:
+def markdown_to_notion_blocks(markdown_text: str, media_lookup: dict = None) -> list:
     blocks = []
     lines = (markdown_text or "").splitlines()
     i = 0
@@ -664,6 +677,27 @@ def markdown_to_notion_blocks(markdown_text: str) -> list:
         if not stripped:
             i += 1
             continue
+
+        # Media library image tag -> real inline Notion image block when public_url exists
+        img_tag = re.match(r"^\[IMAGE:\s*([^\]]+)\]$", stripped, flags=re.IGNORECASE)
+        if img_tag and media_lookup:
+            req_name = img_tag.group(1).strip().lower()
+            entry = media_lookup.get(req_name)
+            pub_url = (entry or {}).get("public_url", "").strip()
+            if pub_url.startswith("http://") or pub_url.startswith("https://"):
+                image_block = {
+                    "object": "block",
+                    "type": "image",
+                    "image": {
+                        "type": "external",
+                        "external": {"url": pub_url},
+                    },
+                }
+                if entry.get("description"):
+                    image_block["image"]["caption"] = _make_text_segments(entry["description"])
+                blocks.append(image_block)
+                i += 1
+                continue
 
         # Fenced code block
         if stripped.startswith("```"):
@@ -1055,7 +1089,10 @@ def main(argv=None) -> int:
                         ],
                     },
                 }
-                blocks = [callout_block] + markdown_to_notion_blocks(draft)
+                media_lookup = {
+                    m["name"].lower(): m for m in (media_assets or []) if m.get("name")
+                }
+                blocks = [callout_block] + markdown_to_notion_blocks(draft, media_lookup=media_lookup)
                 notion.append_blocks(idea["id"], blocks)
 
                 prop_update = {"Status": {"select": {"name": "AI Draft Ready"}}}
