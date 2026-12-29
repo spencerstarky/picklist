@@ -890,10 +890,40 @@ def _is_excluded_cover(path: str) -> bool:
     return any(pat in low for pat in EXCLUDED_COVER_PATTERNS)
 
 
-def _format_cover_word(word: str) -> str:
+MINOR_TITLE_WORDS = {
+    "a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "vs", "vs."
+}
+
+DANGLING_TAIL_WORDS = {
+    "a", "an", "and", "or", "for", "to", "of", "in", "on", "by", "with", "without",
+    "at", "from", "vs", "vs.", "the", "my", "your", "thermal", "single", "simple",
+    "daily", "free", "best", "cheap", "new",
+}
+
+
+def _is_dangling_tail_word(word: str) -> bool:
+    low = (word or "").strip().lower()
+    if not low:
+        return True
+    if low in DANGLING_TAIL_WORDS:
+        return True
+    if re.match(r"^\d+\+$", low):
+        return True
+    if re.match(r"^\d+(?:\.\d+)?x\d+(?:\.\d+)?$", low):
+        return True
+    return False
+
+
+def _format_cover_word(word: str, is_first: bool = False) -> str:
     low = word.lower()
     if low in COVER_PRESERVED_TOKENS:
         return COVER_PRESERVED_TOKENS[low]
+    if re.match(r"^v\d+(?:\.\d+)*$", low):
+        return low
+    if re.match(r"^\d+(?:\.\d+)?x\d+(?:\.\d+)?$", low):
+        return low
+    if not is_first and low in MINOR_TITLE_WORDS:
+        return low
     if "-" in word:
         parts = word.split("-")
         return "-".join(
@@ -905,24 +935,40 @@ def _format_cover_word(word: str) -> str:
     return word[:1].upper() + word[1:] if word else word
 
 
+def _trim_to_complete_phrase(raw_words: list, max_chars: int = 34, max_words: int = 5) -> str:
+    words = [w.strip() for w in (raw_words or []) if w.strip()]
+    if not words:
+        return ""
+    chosen = []
+    for idx, w in enumerate(words):
+        formatted = _format_cover_word(w, is_first=(idx == 0))
+        candidate = " ".join(chosen + [formatted])
+        if chosen:
+            needs_noun = _is_dangling_tail_word(chosen[-1])
+            if len(chosen) >= max_words and not needs_noun:
+                break
+            limit = max_chars + 8 if needs_noun else max_chars
+            if len(candidate) > limit:
+                break
+        chosen.append(formatted)
+    while len(chosen) > 1 and _is_dangling_tail_word(chosen[-1]):
+        chosen.pop()
+    return " ".join(chosen)
+
+
 def derive_cover_title(title: str, keyword: str = "") -> str:
-    kw = (keyword or "").strip()
-    if kw:
-        kw_words = kw.split()
-        if 2 <= len(kw_words) <= 5 and len(kw) <= 30:
-            return " ".join(_format_cover_word(w) for w in kw_words)
+    kw_words = [w for w in (keyword or "").strip().split() if w]
+    if len(kw_words) >= 2:
+        phrase = _trim_to_complete_phrase(kw_words, max_chars=34, max_words=5)
+        if phrase:
+            return phrase
 
     cleaned = (title or "").strip()
-    cleaned = re.split(r"[:—–]", cleaned, maxsplit=1)[0].strip()
-    cleaned = re.sub(r"^(?:how to|how i|why|the)\s+", "", cleaned, flags=re.IGNORECASE).strip()
+    cleaned = re.split(r"[:—–(]", cleaned, maxsplit=1)[0].strip()
+    cleaned = re.sub(r"^(?:how to|how i|why|the|when a|when)\s+", "", cleaned, flags=re.IGNORECASE).strip()
     words = [w for w in cleaned.split() if w]
-    chosen = []
-    for w in words[:4]:
-        candidate = " ".join(chosen + [_format_cover_word(w)])
-        if chosen and len(candidate) > 28:
-            break
-        chosen.append(_format_cover_word(w))
-    return " ".join(chosen) or "Reseller Guide"
+    phrase = _trim_to_complete_phrase(words, max_chars=32, max_words=5)
+    return phrase or "Reseller Guide"
 
 
 def pick_cover_spec(post: dict, body_html: str = "") -> dict:
@@ -1341,6 +1387,7 @@ def main(argv=None) -> int:
         title = rich_text_to_plain((props.get("Title") or {}).get("title", [])).strip()
         pillar = ((props.get("Pillar") or {}).get("select") or {}).get("name") or "PickList Direct"
         keyword = rich_text_to_plain((props.get("Target Keyword") or {}).get("rich_text", [])).strip()
+        notion_cover_title = rich_text_to_plain((props.get("Cover Title") or {}).get("rich_text", [])).strip()
         current_status = ((props.get("Status") or {}).get("select") or {}).get("name") or ""
         current_deploy_status = rich_text_to_plain((props.get("Deploy Status") or {}).get("rich_text", [])).strip()
         current_publish_url = (props.get("Publish URL") or {}).get("url") or ""
@@ -1438,6 +1485,8 @@ def main(argv=None) -> int:
         for override_key in ("coverTitle", "coverMockup", "coverMockupStyle", "coverGraphic", "coverMode"):
             if prev.get(override_key):
                 post_entry[override_key] = prev[override_key]
+        if notion_cover_title:
+            post_entry["coverTitle"] = notion_cover_title
         post_entry.update(pick_cover_spec(post_entry, body_html))
 
         page_html = render_article_page(post_entry, body_html, faqs)
