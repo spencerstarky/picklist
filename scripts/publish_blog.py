@@ -49,6 +49,12 @@ PLACEHOLDER_PATTERNS = [
     r"\[HOT TAKE",
 ]
 
+PLACEHOLDER_LABELS = {
+    r"\[HOOK\s*/\s*PERSONAL ANECDOTE": "[HOOK / PERSONAL ANECDOTE]",
+    r"\[SCREENSHOT\s*/\s*REAL METRIC": "[SCREENSHOT / REAL METRIC]",
+    r"\[HOT TAKE": "[HOT TAKE]",
+}
+
 PILLAR_PUBLIC_LABELS = {
     "PickList Direct": "PickList Guides",
     "Nifty Affiliate": "Reseller Tools",
@@ -454,8 +460,14 @@ def should_skip_post(
     current_publish_url: str,
     live_url: str,
     output_file: pathlib.Path,
+    current_status: str = "Published",
     force: bool = False,
 ) -> bool:
+    # Hand-crafted static guides in the repo are never overwritten by Notion sync.
+    if existing_entry and existing_entry.get("staticManaged"):
+        return True
+    if current_status != "Published":
+        return False
     if force or not existing_entry:
         return False
     if not output_file.is_file():
@@ -1239,14 +1251,14 @@ def rebuild_llms_txt(posts: list) -> None:
 
     llms_content = f"""# PickList
 
-> PickList is a Manifest V3 Chrome extension for multi-channel resellers that retrieves unshipped sold orders from Nifty AI and generates SKU-sorted pick lists synced directly to Apple Reminders or Google Tasks. One-time $29.99 lifetime license (no monthly subscription).
+> PickList is a Manifest V3 Chrome extension for multi-channel and Depop resellers. Depop printable pick lists (4x6 thermal, 6x4 landscape, and 8.5x11 letter PDFs) are free forever. PickList Pro ($29.99 one-time, no monthly subscription) adds Apple Reminders and Google Tasks mobile sync, Nifty AI 6-marketplace sync, completed-item memory, and flexible auto-send scheduling.
 
 ## Core Facts
 - **Website:** {SITE_ORIGIN}
 - **Chrome Web Store:** {CHROME_STORE_URL}
-- **Pricing:** $29.99 one-time early-bird lifetime license
-- **Supported Order Source:** Nifty AI (https://nifty.ai/?referral=SOURCEDANDSOLD — multi-channel cross-listing for eBay, Poshmark, Mercari, Depop, and Etsy)
-- **Checklist Destinations:** Apple Reminders (macOS 12+ and iPhone via iCloud) and Google Tasks (Windows, Android, ChromeOS, Mac, and iPhone)
+- **Pricing:** Free Depop printable pick lists; $29.99 one-time early-bird lifetime license for Pro
+- **Supported Order Sources:** Depop Selling Hub (direct in Chrome) and Nifty AI (https://nifty.ai/?referral=SOURCEDANDSOLD — multi-channel cross-listing for eBay, Poshmark, Mercari, Depop, Etsy, and Whatnot)
+- **Checklist Destinations:** Free exact-size PDF pull sheets (4x6 thermal, 6x4 landscape, 8.5x11 letter), Apple Reminders (macOS 12+ and iPhone via iCloud), and Google Tasks (Windows, Android, ChromeOS, Mac, and iPhone)
 - **Sorting Modes:** Numeric SKUs, bin/rack locations (natural alphanumeric sort), mixed/[No SKU] fallback, marketplace grouping, or newest sold first
 
 ## Key Pages
@@ -1297,7 +1309,12 @@ def main(argv=None) -> int:
     if args.page_id:
         pages = [notion_request(token, "GET", f"/pages/{args.page_id.strip()}")]
     else:
-        filter_obj = {"property": "Status", "select": {"equals": "Published"}}
+        filter_obj = {
+            "or": [
+                {"property": "Status", "select": {"equals": "Ready to Publish"}},
+                {"property": "Status", "select": {"equals": "Published"}},
+            ]
+        }
         pages = query_database(token, pipeline_db_id, filter_obj=filter_obj)
         if args.title:
             needle = args.title.strip().lower()
@@ -1308,7 +1325,7 @@ def main(argv=None) -> int:
             ]
 
     if not pages:
-        print("No matching 'Published' Notion posts found.")
+        print("No matching 'Ready to Publish' or 'Published' Notion posts found.")
         return 0
 
     existing_by_slug = {p["slug"]: p for p in posts}
@@ -1324,18 +1341,26 @@ def main(argv=None) -> int:
         title = rich_text_to_plain((props.get("Title") or {}).get("title", [])).strip()
         pillar = ((props.get("Pillar") or {}).get("select") or {}).get("name") or "PickList Direct"
         keyword = rich_text_to_plain((props.get("Target Keyword") or {}).get("rich_text", [])).strip()
+        current_status = ((props.get("Status") or {}).get("select") or {}).get("name") or ""
+        current_deploy_status = rich_text_to_plain((props.get("Deploy Status") or {}).get("rich_text", [])).strip()
         current_publish_url = (props.get("Publish URL") or {}).get("url") or ""
         slug = slugify(title)
         live_url = f"{SITE_ORIGIN}/blog/{slug}"
         out_file = BLOG_DIR / f"{slug}.html"
 
         existing_entry = existing_by_page_id.get(page_id) or existing_by_slug.get(slug)
+        if existing_entry and existing_entry.get("staticManaged"):
+            print(f"[static-managed] '{title}' skipped (maintained in {out_file.relative_to(REPO_ROOT)})")
+            unchanged_count += 1
+            continue
+
         if should_skip_post(
             existing_entry,
             page_edited_at,
             current_publish_url,
             live_url,
             out_file,
+            current_status=current_status,
             force=args.force,
         ):
             print(f"[unchanged] '{title}' (last_edited_time={page_edited_at})")
@@ -1354,11 +1379,20 @@ def main(argv=None) -> int:
 
         unfilled = find_unfilled_placeholders(plain_text)
         if unfilled and not args.allow_placeholders:
-            print(
-                f"[skip] '{title}' still contains unfilled placeholder(s): {', '.join(unfilled)}. "
-                "Replace them in Notion (or pass --allow-placeholders).",
-                file=sys.stderr,
-            )
+            labels = [PLACEHOLDER_LABELS.get(pat, pat) for pat in unfilled]
+            blocker_msg = f"Blocked: remove placeholder tag(s) ({', '.join(labels)})"
+            print(f"[skip] '{title}' -> {blocker_msg}", file=sys.stderr)
+            patch_props = {}
+            if current_deploy_status != blocker_msg:
+                patch_props["Deploy Status"] = {"rich_text": [{"text": {"content": blocker_msg}}]}
+            # Never leave an unbuilt post sitting inside the Published column.
+            if current_status == "Published" and not out_file.is_file():
+                patch_props["Status"] = {"select": {"name": "Ready to Publish"}}
+            if patch_props:
+                try:
+                    notion_request(token, "PATCH", f"/pages/{page_id}", {"properties": patch_props})
+                except NotionPublisherError as exc:
+                    print(f"[warn] Could not update Notion blocker status for '{title}': {exc}", file=sys.stderr)
             continue
 
         if not meta_desc:
@@ -1366,12 +1400,20 @@ def main(argv=None) -> int:
             meta_desc = " ".join(first_para.split())[:152].rstrip() + "..."
 
         final_edited_at = page_edited_at
+        live_deploy_msg = "Live on site"
+        patch_props = {}
         if current_publish_url != live_url:
+            patch_props["Publish URL"] = {"url": live_url}
+        if current_status != "Published":
+            patch_props["Status"] = {"select": {"name": "Published"}}
+        if current_deploy_status != live_deploy_msg:
+            patch_props["Deploy Status"] = {"rich_text": [{"text": {"content": live_deploy_msg}}]}
+        if patch_props:
             updated_page = notion_request(
                 token,
                 "PATCH",
                 f"/pages/{page_id}",
-                {"properties": {"Publish URL": {"url": live_url}}},
+                {"properties": patch_props},
             )
             final_edited_at = updated_page.get("last_edited_time") or page_edited_at
 

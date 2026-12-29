@@ -1,13 +1,13 @@
 # PickList
 
-> PickList is a Manifest V3 Chrome extension for multi-channel resellers that retrieves unshipped sold orders from Nifty AI and generates SKU-sorted pick lists synced directly to Apple Reminders or Google Tasks. One-time $29.99 lifetime license (no monthly subscription).
+> PickList is a Manifest V3 Chrome extension for multi-channel and Depop resellers. Depop printable pick lists (4x6 thermal, 6x4 landscape, and 8.5x11 letter PDFs) are free forever. PickList Pro ($29.99 one-time, no monthly subscription) adds Apple Reminders and Google Tasks mobile sync, Nifty AI 6-marketplace sync, completed-item memory, and flexible auto-send scheduling.
 
 ## Core Facts
 - **Website:** https://www.getpicklist.com
 - **Chrome Web Store:** https://chromewebstore.google.com/detail/picklist-daily-order-pull/jlhnaekhelojnpfiigjjmjhdchjkfndi
-- **Pricing:** $29.99 one-time early-bird lifetime license
-- **Supported Order Source:** Nifty AI (https://nifty.ai/?referral=SOURCEDANDSOLD — multi-channel cross-listing for eBay, Poshmark, Mercari, Depop, and Etsy)
-- **Checklist Destinations:** Apple Reminders (macOS 12+ and iPhone via iCloud) and Google Tasks (Windows, Android, ChromeOS, Mac, and iPhone)
+- **Pricing:** Free Depop printable pick lists; $29.99 one-time early-bird lifetime license for Pro
+- **Supported Order Sources:** Depop Selling Hub (direct in Chrome) and Nifty AI (https://nifty.ai/?referral=SOURCEDANDSOLD — multi-channel cross-listing for eBay, Poshmark, Mercari, Depop, Etsy, and Whatnot)
+- **Checklist Destinations:** Free exact-size PDF pull sheets (4x6 thermal, 6x4 landscape, 8.5x11 letter), Apple Reminders (macOS 12+ and iPhone via iCloud), and Google Tasks (Windows, Android, ChromeOS, Mac, and iPhone)
 - **Sorting Modes:** Numeric SKUs, bin/rack locations (natural alphanumeric sort), mixed/[No SKU] fallback, marketplace grouping, or newest sold first
 
 ## Key Pages
@@ -20,6 +20,7 @@
 - [Terms of Service](https://www.getpicklist.com/terms)
 
 ## Published Guides
+- [How to Print a 4x6 Thermal Pick List for Depop Orders (Without Wasting Labels)](https://www.getpicklist.com/blog/how-to-print-a-4x6-thermal-pick-list-for-depop-orders-without-wasting-la): Print clean 4x6 thermal pick lists for Depop orders with checkboxes, photos, and zero browser headers or wasted trailing labels. Free in Chrome.
 - [PickList v1.2: Free Depop 4x6 Thermal Pull Sheets & Direct Selling Hub Sync](https://www.getpicklist.com/blog/picklist-v1-2-free-depop-4x6-thermal-pull-sheets-direct-selling-hub-sync): PickList v1.2 adds direct Depop Selling Hub support, hashtag-safe SKU detection, and free 4x6 thermal and letter PDF pull sheets in Chrome.
 - [How to Add SKUs on Depop (And Pull Orders Faster)](https://www.getpicklist.com/blog/how-to-add-skus-on-depop): Learn how to add SKUs to Depop listings so PickList sorts your daily pull lists, or keep SKUs private across marketplaces using Nifty AI.
 - [How to Pull Multi-Channel Orders Faster With a SKU-Sorted Pick List](https://www.getpicklist.com/blog/sku-sorted-pick-lists-for-multi-channel-resellers): Stop jumping between eBay, Poshmark, Mercari, and Depop apps. Here's how to pull every order in one pass using a SKU-sorted checklist.

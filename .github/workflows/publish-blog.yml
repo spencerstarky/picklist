@@ -34,7 +34,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Publish Notion posts marked "Published"
+      - name: Publish Notion posts ("Ready to Publish" / "Published")
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NIFTY_AFFILIATE_URL: ${{ vars.NIFTY_AFFILIATE_URL || 'https://nifty.ai/?referral=SOURCEDANDSOLD' }}
