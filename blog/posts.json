@@ -11,10 +11,26 @@
     "image": "/blog/images/picklist-v12-hero-banner.png",
     "notionUrl": "https://app.notion.com/p/How-to-Print-a-4x6-Thermal-Pick-List-for-Depop-Orders-Without-Wasting-Labels-44098c09db3d8142aacecce73aa1b287",
     "notionPageId": "44098c09-db3d-8142-aace-cce73aa1b287",
-    "notionEditedAt": "2026-12-29T13:53:00.000Z",
+    "notionEditedAt": "2026-12-29T14:13:00.000Z",
     "coverTitle": "Print A 4x6 Thermal",
     "coverMockup": "/src/images/iphone-mockup-reminders.png",
     "coverMockupStyle": "phone"
+  },
+  {
+    "slug": "how-to-pull-and-pack-20-depop-orders-fast-no-spreadsheets-required",
+    "title": "How to Pull and Pack 20+ Depop Orders Fast (No Spreadsheets Required)",
+    "description": "Build a repeatable Depop order fulfillment workflow to pull 20+ items fast using thumbnails, hashtag-safe SKUs, and one clean batch checklist.",
+    "pillar": "SEO Pain-Point",
+    "keyword": "depop order fulfillment workflow",
+    "publishedAt": "2026-12-29",
+    "updatedAt": "2026-12-29",
+    "readTime": "2 min read",
+    "image": "/blog/images/picklist-workflow-banner.png",
+    "notionUrl": "https://app.notion.com/p/How-to-Pull-and-Pack-20-Depop-Orders-Fast-No-Spreadsheets-Required-44098c09db3d814e96b2dfc8ade78318",
+    "notionPageId": "44098c09-db3d-814e-96b2-dfc8ade78318",
+    "notionEditedAt": "2026-12-29T14:13:00.000Z",
+    "coverTitle": "Pull And Pack 20+",
+    "coverGraphic": "sync"
   },
   {
     "slug": "picklist-v1-2-free-depop-4x6-thermal-pull-sheets-direct-selling-hub-sync",
