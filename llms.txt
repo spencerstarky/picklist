@@ -20,6 +20,7 @@
 - [Terms of Service](https://www.getpicklist.com/terms)
 
 ## Published Guides
+- [How to Cross-List from Depop to eBay Without Losing Your Mind](https://www.getpicklist.com/blog/how-to-cross-list-from-depop-to-ebay-without-losing-your-mind): Stop wasting hours on manual order hopping. Learn how to master depop to ebay cross listing and streamline your multi-channel fulfillment workflow.
 - [How to Print a 4x6 Thermal Pick List for Depop Orders (Without Wasting Labels)](https://www.getpicklist.com/blog/how-to-print-a-4x6-thermal-pick-list-for-depop-orders-without-wasting-la): Print clean 4x6 thermal pick lists for Depop orders with checkboxes, photos, and zero browser headers or wasted trailing labels. Free in Chrome.
 - [How to Pull and Pack 20+ Depop Orders Fast (No Spreadsheets Required)](https://www.getpicklist.com/blog/how-to-pull-and-pack-20-depop-orders-fast-no-spreadsheets-required): Build a repeatable Depop order fulfillment workflow to pull 20+ items fast using thumbnails, hashtag-safe SKUs, and one clean batch checklist.
 - [PickList v1.2: Free Depop 4x6 Thermal Pull Sheets & Direct Selling Hub Sync](https://www.getpicklist.com/blog/picklist-v1-2-free-depop-4x6-thermal-pull-sheets-direct-selling-hub-sync): PickList v1.2 adds direct Depop Selling Hub support, hashtag-safe SKU detection, and free 4x6 thermal and letter PDF pull sheets in Chrome.
